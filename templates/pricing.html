@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-12 text-center mb-5">
+        <h6 class="text-primary fw-bold text-uppercase mb-2">Monetization Suite</h6>
+        <h1 class="display-5 fw-bold text-light">Select Your <span class="text-primary">Intelligence Plan.</span></h1>
+        <p class="text-secondary">Professional research and real-time risk alerts for the modern investor.</p>
+    </div>
+
+    <div class="col-md-5 mb-4">
+        <div class="card bg-dark border-secondary h-100 rounded-4 p-4 shadow-sm">
+            <div class="mb-4">
+                <span class="badge bg-secondary-subtle text-purple rounded-pill mb-2">Standard Access</span>
+                <h3 class="fw-bold mb-0 text-light">Basic Plan</h3>
+                <div class="d-flex align-items-baseline mt-2">
+                    <h2 class="fw-bold mb-0 text-purple">Rs99</h2>
+                    <span class="text-secondary ms-2">/ month</span>
+                </div>
+            </div>
+            <ul class="list-unstyled mb-5 flex-grow-1">
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Universal Stock Search</li>
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Institutional Research Reports</li>
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Portfolio Tracking</li>
+                <li class="mb-3 text-secondary opacity-50"><i class="text-danger me-2">✕</i> Real-Time Risk Alerts</li>
+                <li class="mb-3 text-secondary opacity-50"><i class="text-danger me-2">✕</i> Advanced LSTM Analysis</li>
+            </ul>
+            <a href="/subscribe/basic" class="btn btn-outline-primary w-100 rounded-pill py-2 fw-bold">
+                {% if current_sub and current_sub.plan_type == 'BASIC' %}Current Plan{% else %}Get Started{% endif %}
+            </a>
+        </div>
+    </div>
+
+    <div class="col-md-5 mb-4">
+        <div class="card bg-dark border-primary h-100 rounded-4 p-4 border-2 shadow-lg relative overflow-hidden">
+            <div class="position-absolute top-0 end-0 p-3">
+                <span class="badge bg-primary text-light rounded-pill">MOST POPULAR</span>
+            </div>
+            <div class="mb-4">
+                <span class="badge bg-primary-subtle text-primary rounded-pill mb-2">Institutional Access</span>
+                <h3 class="fw-bold mb-0 text-light">Premium Pro</h3>
+                <div class="d-flex align-items-baseline mt-2">
+                    <h2 class="fw-bold mb-0 text-primary">Rs299</h2>
+                    <span class="text-secondary ms-2">/ month</span>
+                </div>
+            </div>
+            <ul class="list-unstyled mb-5 flex-grow-1">
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Everything in Basic</li>
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> **Real-Time "Reduce Risk" Alerts**</li>
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Enhanced Deep Learning Insights</li>
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Priority Settlement Onboarding</li>
+                <li class="mb-3 text-light"><i class="text-success me-2">✓</i> Email Risk Notifications</li>
+            </ul>
+            <a href="/subscribe/premium" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-lg">
+                {% if current_sub and current_sub.plan_type == 'PREMIUM' %}Current Plan{% else %}Unlock Intelligence{%
+                endif %}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

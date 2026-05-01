@@ -1,0 +1,476 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    body {
+        margin: 0;
+        background: #020617;
+        /* Deep midnight blue */
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background:
+            radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.15) 0%, transparent 40%),
+            radial-gradient(circle at 80% 80%, rgba(29, 78, 216, 0.1) 0%, transparent 40%),
+            linear-gradient(to bottom, rgba(2, 6, 23, 0.4), rgba(2, 6, 23, 0.9)),
+            url('/static/images/homepage_bg_blue_ai.png') no-repeat center center fixed;
+        background-size: cover;
+        filter: contrast(1.1) brightness(1.3) saturate(1.4);
+        -webkit-filter: contrast(1.1) brightness(1.3) saturate(1.4);
+        z-index: -1;
+    }
+
+    /* Animated Texture Layer to hide pixelation */
+    body::after {
+        content: "";
+        position: fixed;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_filmgrain.png');
+        opacity: 0.04;
+        z-index: -1;
+        pointer-events: none;
+        animation: grain 8s steps(10) infinite;
+    }
+
+    @keyframes grain {
+
+        0%,
+        100% {
+            transform: translate(0, 0);
+        }
+
+        10% {
+            transform: translate(-5%, -10%);
+        }
+
+        30% {
+            transform: translate(3%, -5%);
+        }
+
+        50% {
+            transform: translate(10%, 5%);
+        }
+
+        70% {
+            transform: translate(-10%, 10%);
+        }
+
+        90% {
+            transform: translate(5%, 5%);
+        }
+    }
+
+    .hero-container {
+        position: relative;
+        padding-top: 5rem;
+        padding-bottom: 5rem;
+    }
+
+    .glass-effect {
+        background: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 2rem;
+        transition: all 0.4s ease;
+    }
+
+    .learning-card {
+        background: rgba(15, 23, 42, 0.4) !important;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 2px solid rgba(255, 255, 255, 0.1) !important;
+        border-radius: 0;
+        transition: all 0.3s ease;
+    }
+
+    .learning-card:hover,
+    .learning-card:active {
+        background: rgba(15, 23, 42, 0.6) !important;
+        border-color: var(--primary) !important;
+        transform: translateY(-8px);
+    }
+
+    .service-card {
+        background: rgba(15, 23, 42, 0.4) !important;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 2px solid rgba(59, 130, 246, 0.3) !important;
+        border-radius: 0;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        cursor: pointer;
+    }
+
+    .service-card:hover,
+    .service-card:active {
+        background: rgba(15, 23, 42, 0.6) !important;
+        border-color: var(--primary) !important;
+        transform: translateY(-12px);
+        box-shadow: 0 15px 40px rgba(59, 130, 246, 0.2);
+    }
+
+    .cta-card {
+        background: rgba(59, 130, 246, 0.1) !important;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 2px solid var(--primary) !important;
+        border-radius: 0;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .cta-card:hover,
+    .cta-card:active {
+        transform: translateY(-8px);
+        background: rgba(59, 130, 246, 0.15) !important;
+        box-shadow: 0 20px 50px rgba(59, 130, 246, 0.25);
+    }
+
+    .cta-card::before {
+        content: "";
+        position: absolute;
+        top: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle at center, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+        pointer-events: none;
+    }
+
+    /* Scroll Reveal Animation */
+    .reveal {
+        opacity: 0;
+        transform: translateY(40px);
+        transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+    }
+    .reveal.active {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    /* Interactive Card Effects */
+    .spotlight-card {
+        position: relative;
+        overflow: hidden;
+    }
+    .spotlight-card::before {
+        content: "";
+        position: absolute;
+        top: var(--mouse-y, 0);
+        left: var(--mouse-x, 0);
+        transform: translate(-50%, -50%);
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.15) 0%, transparent 70%);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        z-index: 0;
+    }
+    .spotlight-card:hover::before {
+        opacity: 1;
+    }
+    .spotlight-card > * {
+        position: relative;
+        z-index: 1;
+    }
+    
+    /* Image Zoom on Hover */
+    .spotlight-card .card-img-top {
+        transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .spotlight-card:hover .card-img-top {
+        transform: scale(1.1);
+    }
+
+    /* Shine / Glare Effect */
+    .spotlight-card::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -150%;
+        width: 50%;
+        height: 100%;
+        background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 100%);
+        transform: skewX(-25deg);
+        z-index: 2;
+        pointer-events: none;
+    }
+    .spotlight-card:hover::after {
+        animation: shine 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes shine {
+        0% { left: -100%; }
+        100% { left: 200%; }
+    }
+    
+    /* Typewriter Cursor */
+    .typing-cursor {
+        display: inline-block;
+        width: 3px;
+        background-color: var(--primary);
+        animation: blink 1s step-end infinite;
+        vertical-align: middle;
+        margin-left: 2px;
+        height: 1em;
+    }
+    @keyframes blink {
+        50% { opacity: 0; }
+    }
+
+
+    /* Floating Icons */
+    @keyframes float-icon {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-8px); }
+        100% { transform: translateY(0px); }
+    }
+    .floating-icon {
+        display: inline-block;
+        animation: float-icon 4s ease-in-out infinite;
+    }
+    
+    /* 3D Parallax Elements */
+    .parallax-element {
+        position: fixed;
+        z-index: -1;
+        pointer-events: none;
+        will-change: transform;
+    }
+    .shape-1 {
+        top: 15%; left: 5%;
+        width: 350px; height: 350px;
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.3), transparent 70%);
+        border-radius: 50%;
+        filter: blur(40px);
+    }
+    .shape-2 {
+        bottom: 5%; right: 5%;
+        width: 500px; height: 500px;
+        background: radial-gradient(circle, rgba(168, 85, 247, 0.2), transparent 70%);
+        border-radius: 50%;
+        filter: blur(60px);
+    }
+</style>
+
+<!-- 3D Parallax Background Elements -->
+<div class="parallax-element shape-1" data-speed="0.04"></div>
+<div class="parallax-element shape-2" data-speed="-0.03"></div>
+
+<div class="hero-container reveal">
+    <div class="row align-items-center">
+        <!-- Centered Hero Text -->
+        <div class="col-lg-10 offset-lg-1 text-center">
+            <div class="glass-effect shadow-lg">
+                <h6 class="text-white fw-bold text-uppercase mb-3">Institutional-Grade Analytics</h6>
+                <h1 class="display-3 fw-bold mb-4 leading-tight">Smart Investing <br><span class="text-primary" id="typewriter-text"></span><span class="typing-cursor"></span> with AI.</h1>
+                <p class="lead text-white mb-5 mx-auto" style="max-width: 800px;">WealthInsight empowers retail
+                    investors with Deep Learning and
+                    real-time technical intelligence. Analyze stocks and mutual funds like a professional quantitative
+                    analyst.</p>
+                <div class="d-flex gap-3 justify-content-center">
+                    <a href="/register" class="btn btn-primary btn-lg rounded-pill px-5 py-3 fw-bold shadow-lg">Start
+                        Free Analysis</a>
+                    <a href="/about#how-it-works"
+                        class="btn btn-primary text-white btn-lg rounded-pill px-5 py-3 fw-bold">How it Works</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simplified Learning Section -->
+<div class="row mb-5 py-5 reveal">
+    <div class="col-12 text-center mb-5">
+        <h2 class="fw-bold">Investing <span class="text-primary">Demystified.</span></h2>
+    </div>
+    <div class="col-md-6 mb-4">
+        <a href="/dashboard" class="text-decoration-none h-100 d-block">
+            <div class="learning-card p-5 h-100 spotlight-card">
+                <h4 class="fw-bold text-primary mb-3">Equities (Stocks)</h4>
+                <p class="text-white leading-relaxed">Buying a stock means owning a piece of a company. Our AI
+                    analyzes historical patterns to identify stability and growth potential, helping you enter and exit
+                    positions with institutional timing.</p>
+                <span class="text-primary small fw-bold">Explore Equities →</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 mb-4">
+        <a href="/dashboard" class="text-decoration-none h-100 d-block">
+            <div class="learning-card p-5 h-100 spotlight-card">
+                <h4 class="fw-bold text-secondary mb-3">Mutual Funds</h4>
+                <p class="text-white leading-relaxed">Mutual funds pool money from multiple investors to buy a
+                    diversified basket of assets. WealthInsight uses CAGR consistency analysis to show you which funds
+                    generate long-term wealth.</p>
+                <span class="text-secondary small fw-bold">Analyze Funds →</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Feature Matrix -->
+<div class="row g-4 mb-5 pb-5 reveal">
+    <div class="col-12 mb-4">
+        <h3 class="fw-bold">The WealthInsight <span class="text-primary">Edge.</span></h3>
+    </div>
+    <div class="col-md-4">
+        <div class="service-card overflow-hidden h-100 spotlight-card">
+            <img src="/static/images/analysis.png" class="card-img-top opacity-50"
+                style="height: 140px; object-fit: cover;" alt="Analysis">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-3 text-primary floating-icon">📊</div>
+                    <h5 class="fw-bold text-white mb-0">Live Market Analytics</h5>
+                </div>
+                <p class="small text-white mb-0">Live OHLC trends, Moving Averages, and Volatility tracking for over
+                    5,000 tickers.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="service-card overflow-hidden h-100 spotlight-card">
+            <img src="/static/images/ai_brain.png" class="card-img-top opacity-50"
+                style="height: 140px; object-fit: cover;" alt="AI">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-3 text-success floating-icon" style="animation-delay: 1s;">🧠</div>
+                    <h5 class="fw-bold text-white mb-0">AI-Powered Price Predictions</h5>
+                </div>
+                <p class="small text-white mb-0">Predictions powered by Linear Regression, Random Forest, and
+                    TensorFlow LSTMs.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="service-card overflow-hidden h-100 spotlight-card">
+            <img src="/static/images/portfolio.png" class="card-img-top opacity-50"
+                style="height: 140px; object-fit: cover;" alt="Portfolio">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="fs-3 text-info floating-icon" style="animation-delay: 2s;">💼</div>
+                    <h5 class="fw-bold text-white mb-0">Real-Time Trade Simulation & P&L</h5>
+                </div>
+                <p class="small text-white mb-0">Real-time simulation of Buy/Sell orders with comprehensive
+                    Unrealized P&L tracking.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Strategic CTA -->
+<div class="row mb-5 reveal">
+    <div class="col-12">
+        <div class="cta-card p-5 text-center spotlight-card">
+            <h2 class="fw-bold text-white mb-3">Ready to transform your strategy?</h2>
+            <p class="text-white mb-4 px-lg-5">Join thousands of smart investors using data-driven insights
+                to outperform the benchmark.</p>
+            <div>
+                <a href="/register" class="btn btn-primary btn-lg rounded-pill px-5 py-3 fw-bold shadow-lg">Get Started
+                    Now</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Scroll Reveal Logic ---
+        const reveals = document.querySelectorAll('.reveal');
+        const observerOptions = { root: null, rootMargin: '0px', threshold: 0.15 };
+        
+        const revealOnScroll = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    observer.unobserve(entry.target); // only reveal once
+                }
+            });
+        }, observerOptions);
+        
+        reveals.forEach(el => revealOnScroll.observe(el));
+        
+        // --- Spotlight Card Logic ---
+        const spotlightCards = document.querySelectorAll('.spotlight-card');
+        spotlightCards.forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+            });
+        });
+        
+
+        // --- Typewriter Effect ---
+        const words = ["Made Simple", "Data-Driven", "Automated", "Accessible"];
+        let i = 0;
+        let timer;
+        const typeWriterElement = document.getElementById('typewriter-text');
+        
+        function typingEffect() {
+            let word = words[i].split('');
+            let loopTyping = function() {
+                if (word.length > 0) {
+                    typeWriterElement.innerHTML += word.shift();
+                } else {
+                    setTimeout(deletingEffect, 2000);
+                    return false;
+                }
+                timer = setTimeout(loopTyping, 100);
+            };
+            loopTyping();
+        }
+        
+        function deletingEffect() {
+            let word = words[i].split('');
+            let loopDeleting = function() {
+                if (word.length > 0) {
+                    word.pop();
+                    typeWriterElement.innerHTML = word.join('');
+                } else {
+                    if (words.length > (i + 1)) {
+                        i++;
+                    } else {
+                        i = 0;
+                    }
+                    setTimeout(typingEffect, 500);
+                    return false;
+                }
+                timer = setTimeout(loopDeleting, 50);
+            };
+            loopDeleting();
+        }
+        
+        // Start typing effect slightly after page load
+        setTimeout(typingEffect, 800);
+        
+        // --- 3D Mouse Parallax Effect ---
+        const parallaxElements = document.querySelectorAll('.parallax-element');
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth - e.pageX * 2) / 100;
+            const y = (window.innerHeight - e.pageY * 2) / 100;
+            
+            parallaxElements.forEach(el => {
+                const speed = parseFloat(el.getAttribute('data-speed')) || 0;
+                // Add a subtle rotation based on position for the image
+                const rot = el.classList.contains('img-parallax') ? ` rotate(${x * speed * 10}deg)` : '';
+                el.style.transform = `translate(${x * speed * 100}px, ${y * speed * 100}px)${rot}`;
+            });
+        });
+    });
+</script>
+{% endblock %}

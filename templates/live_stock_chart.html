@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Market Chart — WealthInsight</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/live-stock-chart.css') }}">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #050507;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            flex-shrink: 0;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        header h1 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        header a {
+            color: #5c8ff7;
+            text-decoration: none;
+            font-size: 0.875rem;
+        }
+
+        header a:hover {
+            text-decoration: underline;
+        }
+
+        .live-stock-chart-wrap {
+            flex: 1;
+            min-height: 0;
+            margin: 0;
+            border-radius: 0;
+        }
+
+        .live-stock-chart-meta {
+            top: 16px;
+            left: 20px;
+            font-size: 10px;
+        }
+
+        .live-stock-chart-meta .up::before {
+            content: '▲ ';
+        }
+
+        .live-stock-chart-meta .down::before {
+            content: '▼ ';
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Streaming price — demo</h1>
+        <a href="{{ url_for('index') }}">← Back</a>
+    </header>
+
+    <div class="live-stock-chart-wrap live-stock-chart-wrap--fullscreen" id="chartMount">
+        <canvas id="liveStockCanvas" aria-hidden="true"></canvas>
+        <div class="live-stock-chart-meta">
+            <span>LIVE</span>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/live-stock-chart.js') }}"></script>
+    <script>
+        (function () {
+            var canvas = document.getElementById('liveStockCanvas');
+            var wrap = document.getElementById('chartMount');
+            function setHeight() {
+                var hdr = document.querySelector('header');
+                var h = window.innerHeight - (hdr ? hdr.offsetHeight : 0);
+                wrap.style.height = Math.max(280, h) + 'px';
+            }
+            setHeight();
+            window.addEventListener('resize', setHeight);
+
+            var chart = new LiveStockChart(canvas, {
+                stepPx: 3,
+                scrollPxPerFrame: 1.15,
+                volatility: 0.55,
+                lineWidth: 2.4,
+                gridStepX: 48,
+                gridStepY: 36
+            });
+            chart.start();
+        })();
+    </script>
+</body>
+
+</html>

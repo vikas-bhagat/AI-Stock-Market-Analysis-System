@@ -1,0 +1,44 @@
+/* Live stock chart shell — dark trading terminal aesthetic */
+.live-stock-chart-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 280px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0a0a0c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 18px 45px rgba(0, 0, 0, 0.45);
+}
+
+.live-stock-chart-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.live-stock-chart-wrap--fullscreen {
+  min-height: 100vh;
+  border-radius: 0;
+}
+
+.live-stock-chart-meta {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-stock-chart-meta span {
+  display: inline-block;
+  margin-right: 12px;
+}
+
+.live-stock-chart-meta .up { color: #22c55e; }
+.live-stock-chart-meta .down { color: #ef4444; }

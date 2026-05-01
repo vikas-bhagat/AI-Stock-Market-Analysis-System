@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    body {
+        margin: 0;
+        background: #0f172a;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background:
+            radial-gradient(circle at center, transparent 0%, rgba(15, 23, 42, 0.4) 100%),
+            linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.65)),
+            url('/static/images/ai_brain.png') no-repeat center center fixed;
+        background-size: cover;
+        filter: contrast(1.25) brightness(1.1) saturate(1.25);
+        z-index: -1;
+        image-rendering: -webkit-optimize-contrast;
+    }
+
+    /* Animated Texture Layer to hide pixelation */
+    body::after {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_filmgrain.png');
+        opacity: 0.04;
+        z-index: -1;
+        pointer-events: none;
+        animation: grain 8s steps(10) infinite;
+    }
+
+    @keyframes grain {
+
+        0%,
+        100% {
+            transform: translate(0, 0);
+        }
+
+        10% {
+            transform: translate(-5%, -10%);
+        }
+
+        30% {
+            transform: translate(3%, -5%);
+        }
+
+        50% {
+            transform: translate(10%, 5%);
+        }
+
+        70% {
+            transform: translate(-10%, 10%);
+        }
+
+        90% {
+            transform: translate(5%, 5%);
+        }
+    }
+
+    .card {
+        background: rgba(15, 23, 42, 0.5) !important;
+        backdrop-filter: blur(20px) saturate(1.5);
+        -webkit-backdrop-filter: blur(20px) saturate(1.5);
+        border: 1px solid rgba(255, 255, 255, 0.05) !important;
+        border-radius: 1.5rem !important;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4) !important;
+    }
+
+    .form-control,
+    .form-select {
+        background: rgba(0, 0, 0, 0.2) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        backdrop-filter: blur(5px);
+    }
+</style>
+
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h2 class="fw-bold text-white"><i class="dot bg-info me-2"></i>AI Investment Brain</h2>
+        <p class="text-white-50">Future Decision Lab: Predictive Modeling & Intelligence</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <!-- Input Panel -->
+    <div class="col-lg-4 mb-4">
+        <div class="card bg-gradient-dark border-secondary shadow-lg h-100">
+            <div class="card-header border-secondary border-bottom p-4">
+                <h5 class="card-title text-light mb-0 fw-bold">Simulation Parameters</h5>
+            </div>
+            <div class="card-body p-4">
+                <form id="ai-form">
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small text-uppercase fw-bold">Target Stock(s)
+                            (Optional)</label>
+                        <input type="text" id="stock-symbol"
+                            class="form-control bg-dark border-secondary text-white mb-2"
+                            placeholder="e.g. RELIANCE, TCS (leave empty for auto)">
+                        <style>
+                            #stock-symbol::placeholder {
+                                color: #ffffff !important;
+                                opacity: 0.7;
+                            }
+                        </style>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small text-uppercase fw-bold">Investment Amount
+                            (₹)</label>
+                        <input type="number" id="investment-amount"
+                            class="form-control bg-dark border-secondary text-white mb-2" value="10000" min="1000"
+                            required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small text-uppercase fw-bold">Risk Level</label>
+                        <select id="risk-level" class="form-select bg-dark border-secondary text-white mb-2">
+                            <option value="Low">Low (Bluechip Stability)</option>
+                            <option value="Medium" selected>Medium (Balanced Growth)</option>
+                            <option value="High">High (Aggressive Returns)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small text-uppercase fw-bold">Time Horizon</label>
+                        <select id="time-horizon" class="form-select bg-dark border-secondary text-white mb-2">
+                            <option value="Short Term">Short Term (1 Month)</option>
+                            <option value="Long Term">Long Term (1 Year)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small text-uppercase fw-bold">Future Scenario</label>
+                        <select id="scenario" class="form-select bg-dark border-secondary text-white mb-2">
+                            <option value="Normal" selected>Normal Market Conditions</option>
+                            <option value="AI Boom">Tech & AI Boom</option>
+                            <option value="Recession">Economic Recession</option>
+                            <option value="Market Crash">Severe Market Crash</option>
+                            <option value="War Impact">Global War Impact</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-info w-100 fw-bold text-dark p-3 transition-hover"
+                        id="run-btn">
+                        <span id="btn-text">Run AI Analysis</span>
+                        <div class="spinner-border spinner-border-sm text-dark ms-2 d-none" id="btn-spinner"
+                            role="status"></div>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Output Panel -->
+    <div class="col-lg-8 mb-4">
+        <div class="card bg-gradient-dark border-secondary shadow-lg h-100">
+            <div class="card-header border-secondary border-bottom p-4">
+                <h5 class="card-title text-light mb-0 fw-bold">Intelligence Report</h5>
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-center align-items-center text-center"
+                id="empty-state">
+                <p class="text-secondary mb-0">Configure parameters and run the AI simulation to view real-time
+                    intelligence output.</p>
+            </div>
+
+            <div class="card-body p-4 d-none" id="result-state">
+                <div class="row g-4 mb-4">
+                    <!-- Expected Return -->
+                    <div class="col-md-4">
+                        <div class="p-3 bg-dark border border-secondary rounded text-center h-100">
+                            <p class="text-secondary small text-uppercase fw-bold mb-1">Expected Return</p>
+                            <h3 class="mb-0 fw-bold" id="res-return">--</h3>
+                        </div>
+                    </div>
+                    <!-- Risk Classification -->
+                    <div class="col-md-4">
+                        <div class="p-3 bg-dark border border-secondary rounded text-center h-100">
+                            <p class="text-secondary small text-uppercase fw-bold mb-1">Risk Profile</p>
+                            <h3 class="mb-0 fw-bold text-light" id="res-risk">--</h3>
+                        </div>
+                    </div>
+                    <!-- AI Signal -->
+                    <div class="col-md-4">
+                        <div class="p-3 bg-dark border border-secondary rounded text-center h-100">
+                            <p class="text-secondary small text-uppercase fw-bold mb-1">AI Signal</p>
+                            <h3 class="mb-0 fw-bold" id="res-decision">--</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-top border-secondary pt-4 mb-4">
+                    <h6 class="text-light fw-bold mb-3">Smart Portfolio Suggestion</h6>
+                    <div class="table-responsive">
+                        <table class="table table-dark table-borderless table-sm mb-0 align-middle">
+                            <tbody id="portfolio-list">
+                                <!-- dynamic -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="border-top border-secondary pt-4">
+                    <h6 class="text-warning fw-bold mb-2"><i class="dot bg-warning me-2"></i>Strategic Reasoning</h6>
+                    <p class="text-secondary fst-italic mb-0" id="res-explanation" style="line-height: 1.6;">
+                        --
+                    </p>
+                </div>
+            </div>
+
+            <div class="card-body p-4 d-none text-center" id="error-state">
+                <div class="alert alert-danger mb-0" id="error-msg">
+                    Failure.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('ai-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        // UI State Start
+        const btnText = document.getElementById('btn-text');
+        const btnSpinner = document.getElementById('btn-spinner');
+        const btn = document.getElementById('run-btn');
+        const emptyState = document.getElementById('empty-state');
+        const resultState = document.getElementById('result-state');
+        const errorState = document.getElementById('error-state');
+
+        btn.disabled = true;
+        btnText.textContent = 'Processing Telemetry...';
+        btnSpinner.classList.remove('d-none');
+
+        emptyState.classList.add('d-none');
+        resultState.classList.add('d-none');
+        errorState.classList.add('d-none');
+
+        const payload = {
+            amount: document.getElementById('investment-amount').value,
+            risk_level: document.getElementById('risk-level').value,
+            horizon: document.getElementById('time-horizon').value,
+            scenario: document.getElementById('scenario').value,
+            stock_symbol: document.getElementById('stock-symbol').value
+        };
+
+        fetch('/ai-brain/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+            .then(response => response.json())
+            .then(data => {
+                btn.disabled = false;
+                btnText.textContent = 'Run AI Analysis';
+                btnSpinner.classList.add('d-none');
+
+                if (!data.success) {
+                    document.getElementById('error-msg').textContent = data.error || "AI analysis failed";
+                    errorState.classList.remove('d-none');
+                    return;
+                }
+
+                // Support both new data.data format and old format
+                const aiData = data.data || data;
+
+                if (aiData.error) {
+                    document.getElementById('error-msg').textContent = aiData.error;
+                    errorState.classList.remove('d-none');
+                } else {
+                    // Populate results
+                    const returnEl = document.getElementById('res-return');
+                    returnEl.textContent = (aiData.expectedReturn || aiData.expected_return || 0) + "%";
+                    if ((aiData.expectedReturn || aiData.expected_return || 0) > 0) {
+                        returnEl.className = 'mb-0 fw-bold text-success';
+                    } else {
+                        returnEl.className = 'mb-0 fw-bold text-danger';
+                    }
+
+                    document.getElementById('res-risk').innerHTML = `${aiData.risk || 'Medium'}<br><span class="text-secondary small fw-normal text-capitalize">Trend: ${aiData.trend || 'Unknown'}</span>`;
+
+                    const decEl = document.getElementById('res-decision');
+                    let decClass = 'mb-0 fw-bold ';
+                    if ((aiData.signal || 'HOLD').includes('Buy')) decClass += 'text-success';
+                    else if ((aiData.signal || 'HOLD').includes('Hold')) decClass += 'text-warning';
+                    else decClass += 'text-danger';
+                    decEl.className = decClass;
+                    decEl.innerHTML = `${aiData.signal || 'HOLD'}<br><span class="text-secondary small fw-normal" style="font-size: 0.55em; display:block; margin-top: 5px;">AI Confidence: ${aiData.ai_confidence || aiData.buy_probability || 50}%</span>`;
+
+                    document.getElementById('res-explanation').innerHTML = `${aiData.reason || 'AI analyzed stock data'}<br><span class="text-info small">Scenario: ${aiData.scenario || 'Normal'}</span>`;
+
+                    let tbody = `<tr><td class="text-light fw-bold">${aiData.symbol || 'STOCK'}</td><td class="text-end text-success">₹${aiData.expectedProfitLoss || 0}</td></tr>`;
+                    document.getElementById('portfolio-list').innerHTML = tbody;
+
+                    resultState.classList.remove('d-none');
+                }
+            })
+            .catch(error => {
+                btn.disabled = false;
+                btnText.textContent = 'Run AI Analysis';
+                btnSpinner.classList.add('d-none');
+
+                document.getElementById('error-msg').textContent = "Connection to AI Engine lost. Please try again.";
+                errorState.classList.remove('d-none');
+            });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g0" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#050A18"/>
+      <stop offset="0.55" stop-color="#040814"/>
+      <stop offset="1" stop-color="#030611"/>
+    </linearGradient>
+    <radialGradient id="orb1" cx="22%" cy="28%" r="62%">
+      <stop offset="0" stop-color="#B661FF" stop-opacity="0.30"/>
+      <stop offset="0.55" stop-color="#B661FF" stop-opacity="0.00"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.00"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="78%" cy="32%" r="62%">
+      <stop offset="0" stop-color="#3A75FF" stop-opacity="0.26"/>
+      <stop offset="0.55" stop-color="#3A75FF" stop-opacity="0.00"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.00"/>
+    </radialGradient>
+    <radialGradient id="orb3" cx="58%" cy="82%" r="70%">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="0.55" stop-color="#38BDF8" stop-opacity="0.00"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.00"/>
+    </radialGradient>
+    <linearGradient id="gridFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9FB3FF" stop-opacity="0.00"/>
+      <stop offset="0.35" stop-color="#9FB3FF" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#9FB3FF" stop-opacity="0.00"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="72" height="72" patternUnits="userSpaceOnUse">
+      <path d="M 72 0 H 0 V 72" fill="none" stroke="url(#gridFade)" stroke-width="1"/>
+      <path d="M 36 0 V 72" fill="none" stroke="#9FB3FF" stroke-opacity="0.06" stroke-width="1"/>
+      <path d="M 0 36 H 72" fill="none" stroke="#9FB3FF" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Base -->
+  <rect width="1920" height="1080" fill="url(#g0)"/>
+
+  <!-- Ambient orbs -->
+  <rect width="1920" height="1080" fill="url(#orb1)" filter="url(#blur)"/>
+  <rect width="1920" height="1080" fill="url(#orb2)" filter="url(#blur)"/>
+  <rect width="1920" height="1080" fill="url(#orb3)" filter="url(#blur)"/>
+
+  <!-- Subtle grid -->
+  <rect width="1920" height="1080" fill="url(#grid)" opacity="0.85"/>
+
+  <!-- Candlestick skyline (abstract) -->
+  <g transform="translate(80, 110)" opacity="0.70" filter="url(#glow)">
+    <!-- left cluster -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M40 820 V640" stroke="#6B8BFF" stroke-opacity="0.30" stroke-width="4"/>
+      <rect x="30" y="690" width="20" height="90" rx="6" fill="#6B8BFF" fill-opacity="0.22" stroke="#6B8BFF" stroke-opacity="0.25"/>
+      <path d="M90 820 V600" stroke="#B661FF" stroke-opacity="0.30" stroke-width="4"/>
+      <rect x="80" y="650" width="20" height="120" rx="6" fill="#B661FF" fill-opacity="0.20" stroke="#B661FF" stroke-opacity="0.22"/>
+      <path d="M140 820 V710" stroke="#38BDF8" stroke-opacity="0.26" stroke-width="4"/>
+      <rect x="130" y="735" width="20" height="55" rx="6" fill="#38BDF8" fill-opacity="0.16" stroke="#38BDF8" stroke-opacity="0.18"/>
+      <path d="M190 820 V560" stroke="#A25DF2" stroke-opacity="0.30" stroke-width="4"/>
+      <rect x="180" y="620" width="20" height="150" rx="6" fill="#A25DF2" fill-opacity="0.18" stroke="#A25DF2" stroke-opacity="0.20"/>
+    </g>
+
+    <!-- middle cluster -->
+    <g transform="translate(520, 0)" fill="none" stroke-linecap="round">
+      <path d="M40 820 V520" stroke="#6B8BFF" stroke-opacity="0.28" stroke-width="4"/>
+      <rect x="30" y="590" width="20" height="170" rx="6" fill="#6B8BFF" fill-opacity="0.18" stroke="#6B8BFF" stroke-opacity="0.20"/>
+      <path d="M90 820 V610" stroke="#38BDF8" stroke-opacity="0.26" stroke-width="4"/>
+      <rect x="80" y="675" width="20" height="85" rx="6" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.16"/>
+      <path d="M140 820 V470" stroke="#B661FF" stroke-opacity="0.28" stroke-width="4"/>
+      <rect x="130" y="560" width="20" height="220" rx="6" fill="#B661FF" fill-opacity="0.16" stroke="#B661FF" stroke-opacity="0.18"/>
+      <path d="M190 820 V660" stroke="#6A7AFE" stroke-opacity="0.26" stroke-width="4"/>
+      <rect x="180" y="705" width="20" height="65" rx="6" fill="#6A7AFE" fill-opacity="0.14" stroke="#6A7AFE" stroke-opacity="0.16"/>
+      <path d="M240 820 V540" stroke="#A25DF2" stroke-opacity="0.26" stroke-width="4"/>
+      <rect x="230" y="610" width="20" height="160" rx="6" fill="#A25DF2" fill-opacity="0.14" stroke="#A25DF2" stroke-opacity="0.16"/>
+    </g>
+
+    <!-- right cluster -->
+    <g transform="translate(1180, 0)" fill="none" stroke-linecap="round">
+      <path d="M40 820 V610" stroke="#38BDF8" stroke-opacity="0.26" stroke-width="4"/>
+      <rect x="30" y="680" width="20" height="90" rx="6" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.16"/>
+      <path d="M90 820 V500" stroke="#6B8BFF" stroke-opacity="0.26" stroke-width="4"/>
+      <rect x="80" y="580" width="20" height="200" rx="6" fill="#6B8BFF" fill-opacity="0.14" stroke="#6B8BFF" stroke-opacity="0.16"/>
+      <path d="M140 820 V560" stroke="#B661FF" stroke-opacity="0.24" stroke-width="4"/>
+      <rect x="130" y="635" width="20" height="145" rx="6" fill="#B661FF" fill-opacity="0.12" stroke="#B661FF" stroke-opacity="0.14"/>
+      <path d="M190 820 V460" stroke="#A25DF2" stroke-opacity="0.24" stroke-width="4"/>
+      <rect x="180" y="560" width="20" height="230" rx="6" fill="#A25DF2" fill-opacity="0.12" stroke="#A25DF2" stroke-opacity="0.14"/>
+    </g>
+  </g>
+
+  <!-- AI signal line -->
+  <path d="M0 840 C 220 760, 320 920, 520 820 S 900 780, 1080 840 S 1440 940, 1680 820 S 1860 780, 1920 800"
+        fill="none" stroke="#B661FF" stroke-opacity="0.22" stroke-width="3" filter="url(#glow)"/>
+  <path d="M0 860 C 220 780, 320 940, 520 840 S 900 800, 1080 860 S 1440 960, 1680 840 S 1860 800, 1920 820"
+        fill="none" stroke="#38BDF8" stroke-opacity="0.18" stroke-width="2" filter="url(#glow)"/>
+</svg>
+

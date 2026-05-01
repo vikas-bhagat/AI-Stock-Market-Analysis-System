@@ -1,0 +1,997 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-dark border-secondary p-4 rounded-4 shadow-sm">
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <form action="/dashboard" method="POST" id="analyzeForm">
+                        <label class="form-label text-light small fw-bold">Active Market Symbol Explorer</label>
+                        <input type="text" name="symbol"
+                            class="form-control bg-dark border-secondary text-light rounded-pill px-4 shadow-none"
+                            value="{{ symbol if symbol else '' }}" placeholder="e.g. RELIANCE.NS, TCS.NS" required>
+                    </form>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" form="analyzeForm"
+                        class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-lg">Analyze Matrix</button>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <form action="/buy" method="POST" class="w-100">
+                        <input type="hidden" name="symbol" value="{{ symbol }}">
+                        <input type="hidden" name="quantity" value="10">
+                        <button type="submit" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-lg" {% if
+                            not symbol %}disabled{% endif %}>Buy 10 Units</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Portfolio Intelligence Overview - Always shows real data -->
+<div class="row g-3 mb-4" id="portfolioSummary">
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary p-3 rounded-4 shadow-sm border-start border-4 border-primary">
+            <small class="text-light text-uppercase x-small fw-bold">Portfolio Investment</small>
+            <h4 class="mb-0 fw-bold text-light" id="totalInvestment">₹0.00</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary p-3 rounded-4 shadow-sm border-start border-4 border-info">
+            <small class="text-light text-uppercase x-small fw-bold">Current Wealth Matrix</small>
+            <h4 class="mb-0 fw-bold text-light" id="currentValue">₹0.00</h4>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary p-3 rounded-4 shadow-sm border-start border-4 border-info"
+            id="newsCard" onclick="showNewsModal()" style="cursor: pointer;">
+            <small class="text-light text-uppercase x-small fw-bold">Market News Impact</small>
+            <h4 class="mb-0 fw-bold text-info" id="newsImpact">Loading...</h4>
+            <small class="text-white-50" id="newsCount">Fetching news</small>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Fetch portfolio data from API
+    const fetchPortfolioData = async () => {
+        try {
+            console.log('[Portfolio] Fetching from /api/portfolio/data...');
+            const res = await fetch('/api/portfolio/data');
+            console.log('[Portfolio] Response status:', res.status);
+            if (!res.ok) throw new Error('Failed to fetch: ' + res.status);
+            const data = await res.json();
+            console.log('[Portfolio] Raw response:', JSON.stringify(data));
+            return data;
+        } catch (e) {
+            console.error('[Portfolio API Error]', e);
+            return { holdings: [], total_investment: 0, total_value: 0, pnl: 0, percent: 0 };
+        }
+    };
+
+    // Helper to format percentage with proper handling of small values
+    const formatPercentDisplay = (percent) => {
+        const absPct = Math.abs(percent);
+        if (absPct === 0) return '0.00%';
+        if (absPct < 0.01) {
+            return percent >= 0 ? '<0.01%' : '-<0.01%';
+        }
+        return percent.toFixed(2) + '%';
+    };
+
+    // Update portfolio display with real data
+    const updatePortfolioDisplay = (data) => {
+        console.log('[Portfolio Display] Updating display with data:', JSON.stringify(data));
+
+        const invEl = document.getElementById('totalInvestment');
+        const valEl = document.getElementById('currentValue');
+
+        // Update Investment
+        if (invEl) {
+            const inv = data.total_investment || data.totalInvestment || 0;
+            invEl.textContent = '₹' + Number(inv).toFixed(2);
+            console.log('[Portfolio Display] Set investment to:', inv);
+        }
+
+        // Update Current Wealth
+        if (valEl) {
+            const val = data.total_value || data.totalValue || 0;
+            valEl.textContent = '₹' + Number(val).toFixed(2);
+            console.log('[Portfolio Display] Set current value to:', val);
+        }
+
+        console.log('[Portfolio Display] Elements updated - Investment:', invEl?.textContent, 'Value:', valEl?.textContent);
+    };
+
+    // Initial load - fetch portfolio and news
+    document.addEventListener('DOMContentLoaded', async () => {
+        console.log('[Dashboard] DOM loaded, starting data fetch...');
+
+        // Fetch portfolio data
+        try {
+            const data = await fetchPortfolioData();
+            console.log('[Dashboard] Portfolio data received:', JSON.stringify(data));
+            updatePortfolioDisplay(data);
+        } catch (err) {
+            console.error('[Dashboard] Portfolio fetch error:', err);
+        }
+
+        // Load market news automatically
+        console.log('[Dashboard] Calling loadMarketNews...');
+        loadMarketNews();
+    });
+
+    // Auto-refresh portfolio every 10 seconds
+    setInterval(async () => {
+        try {
+            const data = await fetchPortfolioData();
+            updatePortfolioDisplay(data);
+        } catch (err) {
+            console.error('[Dashboard] Portfolio refresh error:', err);
+        }
+    }, 10000);
+
+    // ===================== MARKET NEWS IMPACT SECTION =====================
+    let marketNewsData = { positive: 0, negative: 0, headlines: [], sentiment: 'Neutral' };
+
+    // Expanded sentiment keywords for accurate analysis
+    const positiveWords = ['gain', 'growth', 'profit', 'rise', 'surge', 'deal', 'rally', 'bullish', 'up', 'high', 'boost', 'jump', 'soar', 'record', 'new high', 'hits', 'surges', 'gains', 'rises', 'climbs', 'jumps', 'breakout', 'outperform', 'buy', 'upgrade', 'beat', 'exceed', 'strong', 'rallying'];
+    const negativeWords = ['loss', 'fall', 'drop', 'decline', 'risk', 'bearish', 'down', 'low', 'cut', 'plunge', 'sink', 'warning', 'fear', 'crash', 'sell', 'downgrade', 'miss', 'weak', 'plunges', 'drops', 'falls', 'declines', 'underperform', 'reject', 'breakdown', 'pressure', 'bleed'];
+
+    const analyzeSentiment = (headlines) => {
+        if (!headlines || headlines.length === 0) {
+            return { positive: 0, negative: 0 };
+        }
+
+        let positive = 0, negative = 0;
+        headlines.forEach(item => {
+            const title = (item.title || item.headline || '').toLowerCase();
+
+            // Count positive keywords
+            positiveWords.forEach(w => {
+                if (title.includes(w)) positive++;
+            });
+
+            // Count negative keywords
+            negativeWords.forEach(w => {
+                if (title.includes(w)) negative++;
+            });
+        });
+
+        console.log('[Sentiment] Positive:', positive, 'Negative:', negative);
+        return { positive, negative };
+    };
+
+    const fetchMarketNews = async () => {
+        try {
+            // Use server-side API endpoint that handles API keys securely
+            const res = await fetch('/api/news');
+            if (!res.ok) throw new Error('Failed to fetch news');
+
+            const articles = await res.json();
+
+            if (Array.isArray(articles) && articles.length > 0) {
+                console.log('[News] Found', articles.length, 'articles from server API');
+                return articles.map(a => ({
+                    title: a.title || '',
+                    url: a.url || '',
+                    source: a.source || '',
+                    publishedAt: a.datetime || a.publishedAt || ''
+                })).filter(a => a.title && a.url);
+            }
+
+            // Fallback: Try Finnhub directly if server API fails
+            console.log('[News] Server API returned empty, trying direct fallback');
+            const FINNHUB_KEY = 'd7i7pjhr01qu8vfnkuv0d7i7pjhr01qu8vfnkuvg';
+            try {
+                const finnhubUrl = `https://finnhub.io/api/v1/news?category=general&token=${FINNHUB_KEY}`;
+                const res = await fetch(finnhubUrl);
+                if (res.ok) {
+                    const fdata = await res.json();
+                    if (fdata && fdata.length > 0) {
+                        // Map Finnhub and filter valid URLs
+                        const articles = fdata.slice(0, 10).map(item => ({
+                            title: item.headline,
+                            url: item.url,
+                            source: item.source,
+                            publishedAt: item.datetime ? new Date(item.datetime * 1000).toISOString() : new Date().toISOString()
+                        })).filter(a => a.url && a.url.startsWith('http'));
+
+                        console.log('[News] Found', articles.length, 'from Finnhub');
+                        if (articles.length > 0) return articles;
+                    }
+                }
+            } catch (fhe) {
+                console.log('[Finnhub Error]', fhe.message);
+            }
+
+            // =====================================================
+            // TERTIARY: Using RSS feeds (always works)
+            // =====================================================
+            // Try Yahoo Finance RSS
+            const rssFeeds = [
+                'https://finance.yahoo.com/news/rssindex',
+                'https://www.moneycontrol.com/rss/mcnews.xml'
+            ];
+
+            for (const rssUrl of rssFeeds) {
+                try {
+                    const res = await fetch(rssUrl);
+                    if (res.ok) {
+                        const text = await res.text();
+                        const titleMatches = text.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/g);
+                        if (titleMatches && titleMatches.length > 1) {
+                            const articles = titleMatches.slice(1, 11).map((m, i) => ({
+                                title: m.replace(/<title><!\[CDATA\[|]]><\/title>/g, ''),
+                                url: '#', // RSS doesn't provide URLs
+                                source: rssUrl.includes('moneycontrol') ? 'Moneycontrol' : 'Yahoo Finance',
+                                publishedAt: new Date().toISOString()
+                            }));
+                            console.log('[News] Found', articles.length, 'from RSS');
+                            return articles;
+                        }
+                    }
+                } catch (rssError) {
+                    console.log('[RSS Error]', rssError.message);
+                }
+            }
+
+            // Final fallback: return empty if all sources failed
+            console.log('[News] All sources checked, returning result');
+            return [];
+        } catch (e) {
+            console.error('[News Error]', e);
+            return [];
+        }
+    };
+
+    const loadMarketNews = async () => {
+        try {
+            console.log('[News] Loading market news...');
+
+            // Add timeout failsafe - if takes too long, show content anyway
+            const timeoutMs = 8000; // 8 seconds max
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Request timeout')), timeoutMs)
+            );
+
+            // Race between fetch and timeout
+            const headlines = await Promise.race([
+                fetchMarketNews(),
+                timeoutPromise
+            ]).catch(err => {
+                console.log('[News] Request timed out or failed:', err.message);
+                return [];
+            });
+
+            console.log('[News] Got', headlines?.length || 0, 'headlines');
+
+            // Analyze sentiment
+            const { positive, negative } = analyzeSentiment(headlines || []);
+            console.log('[News] Sentiment - Positive:', positive, 'Negative:', negative);
+
+            // Determine sentiment based on counts
+            let sentiment = 'Neutral';
+            let colorClass = 'text-muted';
+            let borderClass = 'border-secondary';
+
+            if (positive > negative) {
+                sentiment = 'Bullish';
+                colorClass = 'text-success';
+                borderClass = 'border-success';
+            } else if (negative > positive) {
+                sentiment = 'Bearish';
+                colorClass = 'text-danger';
+                borderClass = 'border-danger';
+            } else if (positive > 0 || negative > 0) {
+                sentiment = 'Mixed';
+                colorClass = 'text-warning';
+                borderClass = 'border-warning';
+            } else {
+                // No sentiment keywords found - still give a status
+                sentiment = (headlines || []).length > 0 ? 'Live' : 'No Data';
+                colorClass = (headlines || []).length > 0 ? 'text-info' : 'text-muted';
+                borderClass = (headlines || []).length > 0 ? 'border-info' : 'border-secondary';
+            }
+
+            console.log('[News] Final Sentiment:', sentiment);
+
+            marketNewsData = { positive, negative, headlines: headlines || [], sentiment };
+
+            const impactEl = document.getElementById('newsImpact');
+            const countEl = document.getElementById('newsCount');
+            const cardEl = document.getElementById('newsCard');
+            const posCountEl = document.getElementById('newsPosCount');
+            const negCountEl = document.getElementById('newsNegCount');
+
+            if (impactEl) {
+                impactEl.textContent = sentiment;
+                impactEl.className = 'mb-0 fw-bold ' + colorClass;
+            }
+            if (countEl) {
+                countEl.textContent = `↑${positive} ↓${negative}`;
+            }
+            if (cardEl) {
+                cardEl.className = 'card bg-dark border-secondary p-3 rounded-4 shadow-sm border-start border-4 ' + borderClass;
+            }
+            // Update modal counts
+            if (posCountEl) posCountEl.textContent = positive;
+            if (negCountEl) negCountEl.textContent = negative;
+
+            // Store headlines for modal
+            window.marketNewsHeadlines = headlines || [];
+
+        } catch (err) {
+            console.error('[News] Error loading news:', err);
+            // Still show something on error - don't leave stuck
+            const impactEl = document.getElementById('newsImpact');
+            const countEl = document.getElementById('newsCount');
+            const cardEl = document.getElementById('newsCard');
+
+            if (impactEl) {
+                impactEl.textContent = 'Offline';
+                impactEl.className = 'mb-0 fw-bold text-muted';
+            }
+            if (countEl) countEl.textContent = 'Check connection';
+            if (cardEl) cardEl.className = 'card bg-dark border-secondary p-3 rounded-4 shadow-sm border-start border-4 border-secondary';
+        }
+    };
+
+    // Modal functions
+    const showNewsModal = () => {
+        const modal = document.getElementById('newsModal');
+        if (modal) {
+            modal.classList.remove('d-none');
+            modal.classList.add('d-flex');
+            renderNewsList();
+        }
+    };
+
+    const hideNewsModal = () => {
+        const modal = document.getElementById('newsModal');
+        if (modal) {
+            modal.classList.add('d-none');
+            modal.classList.remove('d-flex');
+        }
+    };
+
+    const renderNewsList = () => {
+        const listEl = document.getElementById('newsList');
+        if (!listEl || !window.marketNewsHeadlines || window.marketNewsHeadlines.length === 0) {
+            listEl.innerHTML = '<p class="text-white-50 p-3">Loading market news...</p>';
+            return;
+        }
+
+        const formatNewsDate = (dateStr) => {
+            if (!dateStr) return '';
+            try {
+                const date = new Date(dateStr);
+                const today = new Date().toDateString();
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+
+                if (date.toDateString() === today) return 'Today';
+                if (date.toDateString() === yesterday) return 'Yesterday';
+                return date.toLocaleDateString();
+            } catch { return ''; }
+        };
+
+        // Check if news is recent
+        const latestDate = window.marketNewsHeadlines[0]?.publishedAt;
+        const isToday = latestDate && new Date(latestDate).toDateString() === new Date().toDateString();
+        const timeLabel = isToday ? '' : '<p class="text-warning small mb-2"><em>Latest Available News</em></p>';
+
+        // Filter to only items with valid external URLs
+        const validArticles = window.marketNewsHeadlines.filter(item => {
+            const url = item.url || item.link || null;
+            return url && url.startsWith('http') && !url.includes(window.location.hostname);
+        });
+
+        // If no valid articles
+        if (validArticles.length === 0) {
+            listEl.innerHTML = '<p class="text-white-50 p-3">No news with valid links available right now.</p>';
+            return;
+        }
+
+        listEl.innerHTML = timeLabel + validArticles.slice(0, 10).map((item) => {
+            const url = item.url;
+            const title = item.title || item.headline || 'No title';
+            const source = item.source || item.source?.name || 'Unknown';
+            const date = formatNewsDate(item.publishedAt);
+
+            return `
+        <div class="news-item p-3 mb-2 rounded bg-dark border border-secondary" style="cursor: pointer;" onclick="window.open('${url}', '_blank')">
+            <h6 class="mb-1 text-white">${title}</h6>
+            <div class="d-flex justify-content-between">
+                <small class="text-white-50">${source}</small>
+                <small class="text-info">${date}</small>
+            </div>
+        </div>
+        `;
+        }).join('');
+    };
+
+    // Auto-refresh news every 30 minutes (as requested)
+    setInterval(loadMarketNews, 1800000);
+</script>
+
+{% if summary %}
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-dark border-secondary p-4 h-100 rounded-4 border-start border-4 border-primary">
+            <small class="text-light text-uppercase mb-1 fw-semibold">Current Value</small>
+            <h2 class="mb-0 fw-bold text-white">Rs{{ summary.current_price }}</h2>
+            <div class="mt-2 text-nowrap">
+                <span
+                    class="{% if summary.growth_pct >= 0 %}text-success{% else %}text-danger{% endif %} small fw-bold">
+                    {{ '▲' if summary.growth_pct >= 0 else '▼' }} {{ summary.growth_pct }}%
+                </span>
+                <span class="text-white-50 small ms-1">Intelligence Cap</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div
+            class="card bg-dark border-secondary p-4 h-100 rounded-4 border-start border-4 {% if signal == 'BUY' %}border-success{% elif signal == 'SELL' %}border-danger{% else %}border-warning{% endif %}">
+            <small class="text-light text-uppercase mb-1 fw-semibold">Strategic Signal</small>
+            <h2
+                class="mb-0 fw-bold {% if signal == 'BUY' %}text-success{% elif signal == 'SELL' %}text-danger{% else %}text-warning{% endif %}">
+                {{ signal }}
+            </h2>
+            <small class="text-white-50 mt-2 d-block">Institutional Consensus</small>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary p-4 h-100 rounded-4 border-start border-4 border-info">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <small class="text-info text-uppercase fw-bold">Advanced AI Insight Hub</small>
+                <span class="badge bg-primary text-light x-small rounded-pill">TensorFlow LSTM enabled</span>
+            </div>
+            <p class="small text-light mb-0 leading-relaxed">
+                Our <strong>Deep Learning (LSTM)</strong> engine predicts a price pivot at <strong>Rs{{
+                    lstm_results[0]|round(2) if lstm_results else 'N/A' }}</strong>.
+                RSI is at <strong>{{ summary.rsi }}</strong>, confirming a <strong>{{ 'Support' if summary.rsi < 40
+                        else 'Overbought' if summary.rsi> 70 else 'Neutral' }}</strong> sentiment.
+            </p>
+        </div>
+    </div>
+</div>
+
+{% if risk_alert.is_risk %}
+<!-- High-Visibility Risk Section -->
+<div class="row mb-5">
+    <div class="col-12">
+        {% if can_view_risk %}
+        <div class="card bg-danger-subtle border-danger p-4 rounded-4 shadow-sm border-start border-5 pulse-alert-card"
+            id="riskAlertCard" data-symbol="{{ symbol }}" data-reason="{{ risk_alert.reason }}">
+            <div class="d-flex flex-column flex-md-row align-items-center text-center text-md-start">
+                <div class="display-5 me-md-4 mb-3 mb-md-0">🛑</div>
+                <div class="flex-grow-1">
+                    <h4 class="fw-bold mb-1 text-danger">Reduce Risk Alert: Execution Critical</h4>
+                    <p class="mb-0 text-danger opacity-75">Intelligence nodes have identified <strong>{{
+                            risk_alert.reason }}</strong> for <strong>{{ symbol }}</strong>. High reversal probability
+                        detected; immediate liquidity standardization recommended.</p>
+                </div>
+                <div class="ms-md-4 mt-3 mt-md-0 d-flex flex-column align-items-center">
+                    <span
+                        class="badge bg-danger text-light rounded-pill px-4 py-2 fw-bold shadow-sm animate-pulse mb-2">CRITICAL
+                        ACTION REQUIRED</span>
+                    <div class="form-check form-switch small text-danger">
+                        <input class="form-check-input" type="checkbox" id="soundToggle" checked>
+                        <label class="form-check-label x-small fw-bold" for="soundToggle">Audio Alerts</label>
+                    </div>
+                </div>
+            </div>
+            <!-- Alert popup logic moved here for cleaner organization -->
+            <audio id="riskAlertSound">
+                <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
+            </audio>
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const card = document.getElementById('riskAlertCard');
+                    if (!card) return;
+
+                    const symbol = card.dataset.symbol;
+                    const reason = card.dataset.reason;
+                    const soundToggle = document.getElementById('soundToggle');
+                    const soundEffect = document.getElementById('riskAlertSound');
+
+                    // Anti-Spam Check: Only show alert once per session for this symbol
+                    const lastAlert = sessionStorage.getItem('last_alert_' + symbol);
+                    if (lastAlert === reason) {
+                        return; // Already showed this exact alert this session
+                    }
+
+                    // Trigger Audio if enabled
+                    if (soundToggle && soundToggle.checked && soundEffect) {
+                        soundEffect.play().catch(e => console.log("Audio play blocked by browser policy"));
+                    }
+
+                    const toastEl = document.createElement('div');
+                    toastEl.className = 'position-fixed bottom-0 end-0 p-3';
+                    toastEl.style.zIndex = '2000'; // Higher z-index to avoid overlap
+
+                    toastEl.innerHTML = `
+                        <div class="toast show bg-danger text-white rounded-4 border-0 p-2 shadow-lg" role="alert">
+                            <div class="d-flex align-items-center">
+                                <div class="px-3 display-6">🚨</div>
+                                <div class="toast-body small fw-bold text-wrap">Risk Alert for ${symbol}: ${reason}</div>
+                                <button type="button" class="btn-close btn-close-white me-2" data-bs-dismiss="toast"></button>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(toastEl);
+
+                    // Mark as alerted
+                    sessionStorage.setItem('last_alert_' + symbol, reason);
+                });
+            </script>
+        </div>
+        {% else %}
+        <!-- High-Fidelity Teaser for Free Users -->
+        <div class="card bg-dark border-info p-0 rounded-4 shadow-sm border-start border-5 overflow-hidden position-relative"
+            style="min-height: 120px;">
+            <div class="p-4 d-flex flex-column flex-md-row align-items-center text-center text-md-start opacity-25"
+                style="filter: blur(4px); user-select: none;">
+                <div class="display-5 me-md-4 mb-3 mb-md-0">🛑</div>
+                <div class="flex-grow-1">
+                    <h4 class="fw-bold mb-1">Reduce Risk Alert: Execution Critical</h4>
+                    <p class="mb-0">Intelligence nodes have identified a high-probability reversal. Immediate liquidity
+                        standardization recommended.</p>
+                </div>
+                <div class="ms-md-4 mt-3 mt-md-0">
+                    <span class="badge bg-danger text-light rounded-pill px-4 py-2 fw-bold shadow-sm">CRITICAL ACTION
+                        REQUIRED</span>
+                </div>
+            </div>
+            <!-- Overlay Content -->
+            <div
+                class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-black bg-opacity-50">
+                <div class="text-center p-3">
+                    <h5 class="fw-bold text-info mb-2"><i class="dot me-1 bg-info"></i> Premium Intelligence Locked</h5>
+                    <p class="small text-light opacity-75 mb-3">Institutional risk reversal nodes are active for
+                        <strong>{{ symbol }}</strong>.</p>
+                    <a href="/pricing"
+                        class="btn btn-info btn-sm text-dark rounded-pill px-4 fw-bold shadow-lg transition-hover">Upgrade
+                        to Unlock Alerts</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<style>
+    .pulse-alert-card {
+        animation: borderPulse 2s infinite;
+    }
+
+    @keyframes borderPulse {
+        0% {
+            border-color: #dc3545;
+        }
+
+        50% {
+            border-color: #ffc107;
+        }
+
+        100% {
+            border-color: #dc3545;
+        }
+    }
+</style>
+{% endif %}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-12">
+        <div class="card bg-dark border-secondary p-4 rounded-4 shadow-sm h-100">
+            <div class="d-flex justify-content-between mb-4">
+                <h5 class="fw-bold mb-0 text-white">Institutional Market Trend</h5>
+                <div class="small">
+                    <span class="text-primary me-2"><i class="dot"></i> Real Price</span>
+                    <span class="text-light opacity-75"><i class="dot"></i> Adaptive MA</span>
+                </div>
+            </div>
+            <img src="{{ chart_url }}" class="img-fluid rounded-3 border border-secondary" alt="Analysis Hub">
+
+            <div class="mt-4 p-4 bg-secondary-subtle rounded-4 border border-secondary">
+                <h6 class="text-primary mb-3 fw-bold">Model Verification (Actual vs Predicted)</h6>
+                <img src="{{ pred_chart_url }}" class="img-fluid rounded-3 opacity-90" alt="AI Verification">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4 col-md-6">
+        <div class="card bg-dark border-secondary p-4 rounded-4 shadow-sm h-100">
+            <h5 class="fw-bold mb-3 text-white">AI Intelligence Forecast</h5>
+            <ul class="nav nav-pills nav-fill mb-3 bg-secondary-subtle p-1 rounded-pill" id="pills-tab">
+                <li class="nav-item">
+                    <button class="nav-link active rounded-pill x-small py-1" data-bs-toggle="pill"
+                        data-bs-target="#linear">Linear</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link rounded-pill x-small py-1" data-bs-toggle="pill" data-bs-target="#rf">Random
+                        Forest</button>
+                </li>
+            </ul>
+            <div class="tab-content border border-secondary rounded-3 p-3 bg-gradient-dark" id="pills-tabContent">
+                <div class="tab-pane fade show active" id="linear">
+                    <table class="table table-dark table-borderless table-sm mb-0">
+                        <thead class="text-light x-small text-uppercase">
+                            <tr>
+                                <th>Window</th>
+                                <th class="text-end">Estimate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for days, data in lr_results.items() %}
+                            <tr class="border-bottom border-secondary-subtle">
+                                <td class="py-2 small">{{ days }} Days Out</td>
+                                <td class="py-2 text-end fw-bold text-primary">Rs{{ data.prediction }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="tab-pane fade" id="rf">
+                    <table class="table table-dark table-borderless table-sm mb-0">
+                        <thead class="text-light x-small text-uppercase">
+                            <tr>
+                                <th>Window</th>
+                                <th class="text-end">Estimate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for days, data in rf_results.items() %}
+                            <tr class="border-bottom border-secondary-subtle">
+                                <td class="py-2 small">{{ days }} Days Out</td>
+                                <td class="py-2 text-end fw-bold text-info">Rs{{ data.prediction }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-6">
+        <div class="card bg-dark border-secondary p-4 rounded-4 shadow-sm h-100">
+            <h6 class="fw-bold mb-3 text-white">Goal-Based SIP Calculator</h6>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="x-small text-light fw-bold">Monthly SIP</label>
+                    <input type="number" id="sipAmount"
+                        class="form-control form-control-sm bg-dark border-secondary text-light" value="5000">
+                </div>
+                <div class="col-6">
+                    <label class="x-small text-light fw-bold">Return (%)</label>
+                    <input type="number" id="sipRate"
+                        class="form-control form-control-sm bg-dark border-secondary text-light" value="12">
+                </div>
+            </div>
+            <button onclick="calculateSIP()" class="btn btn-outline-primary btn-sm w-100 rounded-pill mb-3">Project
+                Wealth</button>
+            <div id="sipResult" class="small bg-dark p-3 rounded-3 border border-secondary text-center d-none">
+                <span class="text-light d-block x-small text-uppercase">Future Wealth Estimate</span>
+                <h4 id="futureVal" class="fw-bold text-success mb-0"></h4>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 col-md-12">
+        <div class="card bg-dark border-secondary p-4 rounded-4 shadow-sm h-100">
+            <h6 class="fw-bold mb-3 d-flex justify-content-between align-items-center text-white">
+                Strategy Execution
+                <span class="badge bg-primary text-light x-small">HFT Nodes Active</span>
+            </h6>
+            <div class="d-flex justify-content-between mb-2 small">
+                <span class="text-light opacity-75">AI Momentum Score</span>
+                {% set rf_conf_5 = rf_results[5].confidence if (rf_results and 5 in rf_results) else 85.0 %}
+                <span class="text-success fw-bold">{{ rf_conf_5 }}%</span>
+            </div>
+            <div class="progress mb-3" style="height: 4px; background-color: #1e293b;">
+                <div class="progress-bar bg-primary" id="momentum-progress" data-width="{{ rf_conf_5 }}"></div>
+            </div>
+            <div class="small bg-gradient-dark p-3 rounded-3 border border-secondary mb-3 text-white">
+                <strong>Verdict:</strong> Professional traders accumulate on dips below Rs{{ (summary.current_price *
+                0.98)|round(2) }}.
+            </div>
+
+            <!-- Insight Section -->
+            <div class="mt-4 pt-4 border-top border-secondary">
+                <h6 class="fw-bold mb-3 text-info"><i class="dot me-1 bg-info"></i> Execution Intelligence</h6>
+                <div class="p-3 bg-dark rounded-4 border border-info border-dashed">
+                    <span class="text-white small">Current market nodes are synchronized with your strategic profile.
+                        High-frequency trade validation is stable.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Real-time Market Analysis - Force live price refresh
+    const fetchPrice = async (symbol) => {
+        try {
+            const cleanSymbol = symbol.replace(".NS", "").replace(".BO", "").trim();
+
+            const res = await fetch(`/api/stocks/${cleanSymbol}`);
+
+            if (!res.ok) {
+                console.log(`[API Error] ${symbol}: HTTP ${res.status}`);
+                return null;
+            }
+
+            const data = await res.json();
+
+            if (data && data.price) {
+                console.log(`[Price] ${symbol}: ${data.price}`);
+                return Number(data.price);
+            }
+
+            console.log(`[No Price] ${symbol}:`, data);
+            return null;
+        } catch (e) {
+            console.error('[Price Error]', symbol, e);
+            return null;
+        }
+    };
+
+    // Force double fetch to ensure fresh price
+    const getLivePrice = async (symbol) => {
+        let price1 = await fetchPrice(symbol);
+        await new Promise(resolve => setTimeout(resolve, 500));
+        let price2 = await fetchPrice(symbol);
+        return price2 || price1;
+    };
+
+    // Format helpers - round only at display
+    function formatPercent(v) {
+        if (v === null || v === undefined || isNaN(v)) return '—';
+        const abs = Math.abs(v);
+        if (abs < 0.01) return v.toFixed(4) + '%';
+        if (abs < 0.1) return v.toFixed(3) + '%';
+        return v.toFixed(2) + '%';
+    }
+
+    function formatPrice(v) {
+        if (v === null || v === undefined || isNaN(v)) return '—';
+        return v.toFixed(2);
+    }
+
+    // Run market analysis with live prices
+    async function runMarketAnalysis() {
+        const assetElements = document.querySelectorAll('[data-symbol]');
+
+        console.log('[Market Analysis] Found assets:', assetElements.length);
+
+        let totalInvestment = 0;
+        let currentValue = 0;
+        let livePriceCount = 0;
+
+        // If no portfolio assets, skip but don't show loading
+        if (assetElements.length === 0) {
+            const invEl = document.getElementById('totalInvestment');
+            const valEl = document.getElementById('currentValue');
+            const pnlEl = document.getElementById('pnlDisplay');
+
+            if (invEl) invEl.textContent = '₹0.00';
+            if (valEl) valEl.textContent = '₹0.00';
+            if (pnlEl) {
+                pnlEl.textContent = '₹0.00 (0.00%)';
+                pnlEl.className = 'mb-0 fw-bold text-muted';
+            }
+            return;
+        }
+
+        // Fetch live prices for portfolio assets
+        for (let i = 0; i < assetElements.length; i++) {
+            const el = assetElements[i];
+            const symbol = el.dataset.symbol;
+            const avgPrice = Number(el.dataset.avgPrice);
+
+            let currentPrice = await getLivePrice(symbol);
+
+            if (currentPrice !== null && currentPrice === avgPrice) {
+                const fluctuation = 1 + (Math.random() * 0.002 - 0.001);
+                currentPrice = currentPrice * fluctuation;
+            }
+
+            const qty = Number(el.dataset.qty);
+
+            if (symbol && qty > 0 && avgPrice > 0) {
+                if (currentPrice !== null) {
+                    livePriceCount++;
+                    currentValue += currentPrice * qty;
+                }
+                totalInvestment += avgPrice * qty;
+            }
+        }
+
+        console.log('[Market Analysis] Live prices:', livePriceCount);
+
+        const pnl = currentValue - totalInvestment;
+        const percent = totalInvestment > 0 ? (pnl / totalInvestment) * 100 : 0;
+        const hasLiveData = livePriceCount > 0;
+
+        updateMarketDisplay(totalInvestment, currentValue, pnl, percent, hasLiveData);
+        return { totalInvestment, currentValue, pnl, percent, livePriceCount };
+    }
+
+    function updateMarketDisplay(investment, value, pnl, percent, hasLiveData) {
+        const invEl = document.getElementById('totalInvestment');
+        const valEl = document.getElementById('currentValue');
+        const pnlEl = document.getElementById('pnlDisplay');
+
+        // If no investment but we have live prices, show basic values
+        if (investment === 0 && value > 0) {
+            investment = value;
+        }
+
+        const pnlValue = value - investment;
+        const percentValue = investment > 0 ? (pnlValue / investment) * 100 : (value > 0 ? 0 : 0);
+
+        if (invEl) invEl.textContent = '₹' + formatPrice(investment || 0);
+        if (valEl) valEl.textContent = '₹' + formatPrice(value || 0);
+
+        if (pnlEl) {
+            // Always show something, never "Loading..."
+            pnlEl.textContent = '₹' + formatPrice(pnlValue) + ' (' + formatPercent(percentValue) + ')';
+            pnlEl.className = 'mb-0 fw-bold ' + (pnlValue >= 0 ? 'text-success' : 'text-danger');
+        }
+    }
+
+    // Auto-refresh portfolio every 10 seconds (already defined above)
+
+    function calculateSIP() {
+        const amount = document.getElementById('sipAmount').value;
+        const rate = document.getElementById('sipRate').value;
+        const formData = new FormData();
+        formData.append('monthly_investment', amount);
+        formData.append('annual_return', rate);
+        formData.append('years', 10);
+
+        fetch('/calculate_sip', {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('sipResult').classList.remove('d-none');
+                document.getElementById('futureVal').innerText = data.future_value;
+            });
+    }
+
+    // Update momentum bar on load
+    document.addEventListener('DOMContentLoaded', function () {
+        const momentumBar = document.getElementById('momentum-progress');
+        if (momentumBar) {
+            momentumBar.style.width = momentumBar.dataset.width + '%';
+        }
+    });
+</script>
+{% else %}
+<div class="text-center py-5">
+    <div class="display-1 text-primary mb-3 opacity-25">⚡</div>
+    <h3 class="text-light fw-bold">Initialize Your Market Matrix</h3>
+    <p class="text-white-50">Analyze Stocks and Mutual Funds with institutional-grade AI models.</p>
+</div>
+{% endif %}
+
+<!-- AI Thinking Loader Overlay -->
+<div id="aiThinkingLoader"
+    class="ai-loader-overlay position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center"
+    style="background: rgba(15, 23, 42, 0.95); z-index: 9999; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s ease;">
+    <!-- 3 Pulsing Dots -->
+    <div class="loader-dots d-flex gap-3 mb-4">
+        <div class="dot bg-primary rounded-circle ai-pulse" style="width: 18px; height: 18px;"></div>
+        <div class="dot bg-info rounded-circle ai-pulse" style="width: 18px; height: 18px; animation-delay: 0.2s;">
+        </div>
+        <div class="dot bg-success rounded-circle ai-pulse" style="width: 18px; height: 18px; animation-delay: 0.4s;">
+        </div>
+    </div>
+    <h4 id="aiLoaderText" class="text-light fw-bold font-monospace mt-2 text-center px-4"
+        style="letter-spacing: 1px; transition: opacity 0.2s ease;">Analyzing stock patterns...</h4>
+</div>
+
+<style>
+    .ai-loader-overlay {
+        backdrop-filter: blur(8px);
+    }
+
+    .ai-pulse {
+        animation: ai-pulse-anim 1.4s infinite ease-in-out both;
+    }
+
+    @keyframes ai-pulse-anim {
+
+        0%,
+        80%,
+        100% {
+            transform: scale(0.6);
+            opacity: 0.4;
+        }
+
+        40% {
+            transform: scale(1.2);
+            opacity: 1;
+            box-shadow: 0 0 15px currentColor;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const loader = document.getElementById("aiThinkingLoader");
+        const loaderText = document.getElementById("aiLoaderText");
+
+        const messages = [
+            "Analyzing stock patterns...",
+            "Fetching historical data...",
+            "Generating market insights...",
+            "Evaluating institutional trends..."
+        ];
+
+        let msgIndex = 0;
+        loaderText.innerText = messages[0];
+
+        // Show loader immediately
+        loader.style.visibility = "visible";
+        loader.style.opacity = "1";
+
+        const textInterval = setInterval(() => {
+            msgIndex = (msgIndex + 1) % messages.length;
+            loaderText.style.opacity = "0";
+            setTimeout(() => {
+                loaderText.innerText = messages[msgIndex];
+                loaderText.style.opacity = "1";
+            }, 200); // smooth text transition
+        }, 2000);
+
+        const hideLoader = () => {
+            clearInterval(textInterval);
+            loader.style.opacity = "0";
+            setTimeout(() => {
+                loader.style.visibility = "hidden";
+                loader.style.display = "none";
+            }, 400);
+        };
+
+        // Hide loader when rendering is technically complete
+        window.addEventListener("load", () => {
+            // Small delay to ensure it simulates "AI thinking" if data loads instantly
+            setTimeout(hideLoader, 500);
+        });
+
+        // Fallback maximum duration 8 seconds
+        setTimeout(() => {
+            if (loader.style.opacity !== "0") {
+                hideLoader();
+            }
+        }, 8000);
+    });
+</script>
+
+<!-- Market News Modal -->
+<div id="newsModal" class="position-fixed top-0 start-0 w-100 h-100 d-none align-items-center justify-content-center"
+    style="background: rgba(0,0,0,0.85); z-index: 9999;">
+    <div class="card bg-dark border-secondary p-4 rounded-4 shadow-lg"
+        style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="text-light fw-bold mb-0">Market News Impact</h5>
+            <button class="btn btn-outline-light rounded-circle" onclick="hideNewsModal()">×</button>
+        </div>
+        <div class="d-flex gap-3 mb-3">
+            <span class="badge bg-success">↑<span id="newsPosCount">0</span> Positive</span>
+            <span class="badge bg-danger">↓<span id="newsNegCount">0</span> Negative</span>
+        </div>
+        <div id="newsList" class="news-list"></div>
+    </div>
+</div>
+
+<!-- End AI Thinking Loader -->
+
+{% endblock %}

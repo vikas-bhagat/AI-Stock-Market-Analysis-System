@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - WealthInsight</title>
+    <!-- Include Bootstrap icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #1a0b2e;
+            /* Deep purple base */
+            min-height: 100vh;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* Deep dark background base */
+        .auth-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: #0a0f1e;
+        }
+
+        .auth-bg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 20% 30%, rgba(182, 97, 255, 0.08), transparent 45%),
+                radial-gradient(circle at 80% 40%, rgba(60, 120, 255, 0.06), transparent 42%);
+            z-index: 1;
+        }
+
+        @keyframes bgPan {
+            0% {
+                transform: translate3d(-1.5%, -1%, 0) scale(1.03);
+            }
+
+            100% {
+                transform: translate3d(1.5%, 1%, 0) scale(1.06);
+            }
+        }
+
+        @keyframes bgDriftX {
+            0% {
+                transform: translate3d(-2.2%, 0, 0) scale(1.08);
+            }
+
+            100% {
+                transform: translate3d(2.2%, 0, 0) scale(1.08);
+            }
+        }
+
+        nav {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 3rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            background: #000000;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .logo .wealth {
+            color: #38bdf8;
+            /* Cyan */
+        }
+
+        .logo .insight {
+            color: #ffffff;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.8rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: #bbc7d7;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #ffffff;
+        }
+
+        .nav-links .dot-simulator {
+            width: 6px;
+            height: 6px;
+            background-color: #fbbf24;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .nav-links .dot-ai {
+            width: 6px;
+            height: 6px;
+            background-color: #38bdf8;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .nav-links .active-yellow {
+            color: #fde047;
+        }
+
+        .nav-links .active-blue {
+            color: #7dd3fc;
+        }
+
+        /* Main Center Piece */
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        .login-card {
+            background: rgba(10, 20, 45, 0.85);
+            /* Dark navy with transparency to let the graph bleed through */
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 3.5rem 3rem;
+            width: 100%;
+            max-width: 460px;
+            position: relative;
+            /* Gradient outline matching the graph + ambient cyan glow */
+            border: 2px solid transparent;
+            background-image: linear-gradient(#090e1f, #090e1f), linear-gradient(135deg, #38bdf8, #3a75ff);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            box-shadow:
+                0 0 50px rgba(56, 189, 248, 0.15),
+                0 25px 40px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Headings */
+        .card-header {
+            text-align: center;
+            margin-bottom: 2.2rem;
+        }
+
+        .card-header h1 {
+            color: #38bdf8;
+            font-size: 1.9rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-header h1 .wealth-blue {
+            background: linear-gradient(90deg, #38bdf8 0%, #3a75ff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+
+        .card-header h1 .insight-white {
+            color: #ffffff;
+            -webkit-text-fill-color: #ffffff;
+        }
+
+        .card-header p {
+            color: #8f9db5;
+            font-size: 0.85rem;
+            font-weight: 400;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.25rem;
+            position: relative;
+        }
+
+        .form-icon {
+            position: absolute;
+            top: 50%;
+            left: 1.2rem;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            z-index: 2;
+        }
+
+        .icon-user {
+            color: #38bdf8;
+            /* Cyan */
+        }
+
+        .icon-lock {
+            color: #3a75ff;
+            /* Blue */
+        }
+
+        /* Blue */
+
+        /* Password Toggle */
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 1.2rem;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #64748b;
+            /* Muted color initially */
+            z-index: 10;
+            font-size: 1.1rem;
+            transition: color 0.3s;
+        }
+
+        .password-toggle:hover {
+            color: #ffffff;
+        }
+
+        /* Inputs */
+        .form-input {
+            width: 100%;
+            background: rgba(13, 25, 54, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            color: #ffffff;
+            padding: 1rem 1.2rem 1rem 3.2rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: rgba(56, 189, 248, 0.5);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2), 0 0 15px rgba(56, 189, 248, 0.2);
+            background: rgba(13, 25, 54, 0.85);
+        }
+
+        .form-input::placeholder {
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        /* Button */
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #3a75ff 0%, #38bdf8 100%);
+            color: #ffffff;
+            border: none;
+            padding: 1.1rem;
+            border-radius: 9999px;
+            /* Pill shape */
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            margin-bottom: 2rem;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(58, 117, 255, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        .btn-submit:hover {
+            filter: brightness(1.15);
+            transform: translateY(-2px);
+            box-shadow: 0 15px 35px rgba(125, 90, 245, 0.5);
+        }
+
+        .btn-submit:active {
+            transform: translateY(1px);
+        }
+
+        .card-footer {
+            text-align: center;
+            position: relative;
+            margin-top: 1rem;
+        }
+
+        /* The lines around the text */
+        .card-footer::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            z-index: 1;
+        }
+
+        .footer-text {
+            position: relative;
+            z-index: 2;
+            background: #090e1f;
+            /* Match card interior exactly to break line */
+            padding: 0 1rem;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .footer-text a {
+            color: #5c8ff7;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .footer-text a:hover {
+            color: #8eb3ff;
+            text-decoration: underline;
+        }
+
+        /* Flash Messages */
+        .flash-messages {
+            margin-bottom: 1.5rem;
+        }
+
+        .alert {
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+
+
+
+        /* Forgot password row */
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: -0.35rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .form-actions a {
+            color: rgba(226, 232, 240, 0.7);
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .form-actions a:hover {
+            color: #b661ff;
+            text-shadow: 0 0 10px rgba(182, 97, 255, 0.4);
+        }
+
+        /* Divider */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.8rem;
+            color: #4a5568;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Google Button */
+        .btn-google {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #e2e8f0;
+            padding: 0.9rem 1.2rem;
+            border-radius: 9999px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 1.25rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+            letter-spacing: 0.2px;
+            text-decoration: none;
+        }
+
+        .btn-google:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            color: #ffffff;
+        }
+
+        .btn-google:active {
+            transform: translateY(1px);
+        }
+
+        .google-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .logo {
+                font-size: 1.1rem;
+            }
+
+            nav {
+                padding: 1rem;
+                justify-content: center;
+            }
+
+            main {
+                padding: 1rem;
+            }
+
+            .login-card {
+                padding: 2.5rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Animated Stock Market Background Canvas -->
+    <canvas id="stockCanvas"
+        style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; opacity: 0.55;"></canvas>
+
+    <div class="auth-bg" aria-hidden="true"></div>
+
+    <!-- Navbar -->
+    <nav>
+        <div class="logo">
+            <span class="wealth">WEALTH</span><span class="insight">INSIGHT</span>
+        </div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/simulator" class="active-yellow"><span class="dot-simulator"></span> Simulator</a>
+            <a href="/reports" class="active-blue">Reports</a>
+            <a href="/ai-brain" class="active-blue"><span class="dot-ai"></span> AI Brain</a>
+            <a href="/learn">Learn &#9662;</a>
+            <a href="/register" style="margin-left: 1rem;">Register</a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        <div class="login-card">
+
+            <div class="card-header">
+                <h1>Welcome Back to <span class="wealth-blue">Wealth</span><span class="insight-white">Insight</span>
+                </h1>
+                <p>Sign in to access your dashboard.</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="/login">
+                <div class="form-group">
+                    <i class="bi bi-person-circle form-icon icon-user"></i>
+                    <input type="text" name="username" class="form-input" placeholder="Username" required
+                        autocomplete="username">
+                </div>
+
+                <div class="form-group">
+                    <i class="bi bi-lock-fill form-icon icon-lock"></i>
+                    <input type="password" id="password" name="password" class="form-input" placeholder="Password"
+                        required autocomplete="current-password">
+                    <i class="bi bi-eye-slash password-toggle" id="togglePassword"></i>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    Secure Access
+                </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="divider">or</div>
+
+            <!-- Sign in with Google -->
+            <a href="/auth/google?mode=login" class="btn-google" id="googleLoginBtn">
+                <svg class="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        fill="#4285F4" />
+                    <path
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        fill="#34A853" />
+                    <path
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+                        fill="#FBBC05" />
+                    <path
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        fill="#EA4335" />
+                </svg>
+                Sign in with Google
+            </a>
+
+            <div class="card-footer">
+                <div class="footer-text">
+                    New to WealthInsight? <a href="/register">Create an Account.</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ── Password toggle ───────────────────────────────────────────
+        const togglePassword = document.querySelector('#togglePassword');
+        const password = document.querySelector('#password');
+        togglePassword.addEventListener('click', function () {
+            const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+            password.setAttribute('type', type);
+            this.classList.toggle('bi-eye');
+            this.classList.toggle('bi-eye-slash');
+        });
+
+        // ── Dynamic Particle Network Animation ────────────────────────
+        const canvas = document.getElementById('stockCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        const particleCount = 100;
+        const connectionDistance = 150;
+        const mouseRadius = 200;
+        let mouse = { x: null, y: null };
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            init();
+        }
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = (Math.random() - 0.5) * 1.5;
+                this.speedY = (Math.random() - 0.5) * 1.5;
+                this.color = '#38bdf8';
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x > canvas.width || this.x < 0) this.speedX *= -1;
+                if (this.y > canvas.height || this.y < 0) this.speedY *= -1;
+
+                // Mouse interaction
+                if (mouse.x && mouse.y) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < mouseRadius) {
+                        const force = (mouseRadius - distance) / mouseRadius;
+                        this.x -= dx * force * 0.02;
+                        this.y -= dy * force * 0.02;
+                    }
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+
+                // Add a small glow to the point
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function init() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connect() {
+            for (let a = 0; a < particles.length; a++) {
+                for (let b = a; b < particles.length; b++) {
+                    let dx = particles[a].x - particles[b].x;
+                    let dy = particles[a].y - particles[b].y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < connectionDistance) {
+                        let opacity = 1 - (distance / connectionDistance);
+                        ctx.strokeStyle = `rgba(56, 189, 248, ${opacity * 0.5})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y);
+                        ctx.stroke();
+                    }
+                }
+
+                // Connect to mouse
+                if (mouse.x && mouse.y) {
+                    let dx = particles[a].x - mouse.x;
+                    let dy = particles[a].y - mouse.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < mouseRadius) {
+                        let opacity = 1 - (distance / mouseRadius);
+                        ctx.strokeStyle = `rgba(58, 117, 255, ${opacity * 0.8})`;
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(mouse.x, mouse.y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Background
+            ctx.fillStyle = '#0a0f1e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+            }
+            connect();
+            requestAnimationFrame(animate);
+        }
+
+        resize();
+        animate();
+    </script>
+
+</body>
+
+</html>

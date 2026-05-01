@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-lg-5">
+        <div class="card bg-white text-dark rounded-4 shadow-lg border-0">
+            <div class="card-header bg-light border-0 py-3 px-4 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0 fw-bold text-secondary">Pay Securely with <span class="text-primary">WealthGateway</span></h6>
+                <img src="https://razorpay.com/favicon.png" height="20" alt="Secure">
+            </div>
+            <div class="card-body p-4">
+                <!-- Gateway Selection (Phase 11) -->
+                <div class="mb-4">
+                    <label class="form-label text-secondary fw-bold small">Select Payment Gateway</label>
+                    <select class="form-select form-select-lg border-2" id="gatewaySelect" name="gateway">
+                        <option value="razorpay" selected>
+                            <span class="fw-bold">Razorpay</span> - UPI, Cards, Net Banking (India)
+                        </option>
+                        <option value="stripe">
+                            <span class="fw-bold">Stripe</span> - International Cards, Apple/Google Pay
+                        </option>
+                        <option value="payu">
+                            <span class="fw-bold">PayU</span> - UPI, EMI, Wallets (India)
+                        </option>
+                    </select>
+                    <div class="form-text">Choose your preferred payment method below after selecting gateway</div>
+                </div>
+
+                <div class="text-center mb-4">
+                    <small class="text-secondary text-uppercase fw-bold">Amount to Pay</small>
+                    <h1 class="display-4 fw-bold" style="color: #111827 !important; opacity: 1 !important; font-weight: 700 !important; text-shadow: none !important; filter: none !important;">{% if plan == 'BASIC' %}Rs99{% else %}Rs299{% endif %}</h1>
+                    <span class="badge bg-primary text-light rounded-pill px-3">{{ plan }} PLAN</span>
+                </div>
+
+                <div class="list-group list-group-flush mb-4 border rounded-3">
+                    <div class="list-group-item d-flex align-items-center py-3">
+                        <input class="form-check-input me-3" type="radio" name="payMethod" id="upi" checked>
+                        <label class="form-check-label d-flex align-items-center w-100" for="upi">
+                            <strong>UPI</strong>
+                            <span class="ms-auto text-muted x-small">Google Pay, PhonePe, BHIM</span>
+                        </label>
+                    </div>
+                    <div class="list-group-item d-flex align-items-center py-3 opacity-50">
+                        <input class="form-check-input me-3" type="radio" name="payMethod" id="card" disabled>
+                        <label class="form-check-label d-flex align-items-center w-100" for="card">
+                            <strong>Card</strong>
+                            <span class="ms-auto text-muted x-small">Visa, Mastercard, RuPay</span>
+                        </label>
+                    </div>
+                    <div class="list-group-item d-flex align-items-center py-3 opacity-50">
+                        <input class="form-check-input me-3" type="radio" name="payMethod" id="net" disabled>
+                        <label class="form-check-label d-flex align-items-center w-100" for="net">
+                            <strong>Net Banking</strong>
+                            <span class="ms-auto text-muted x-small">All Major Banks</span>
+                        </label>
+                    </div>
+                </div>
+
+                <form action="/verify_payment" method="POST">
+                    <input type="hidden" name="plan" value="{{ plan }}">
+                    <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold shadow">
+                        Pay & Confirm Settlement
+                    </button>
+                </form>
+
+                <!-- Educational Payment Flow Module (Phase 10) -->
+                <div class="mt-5 pt-4 border-top border-secondary-subtle">
+                    <h6 class="fw-bold text-secondary mb-3 small text-uppercase">Educational Flow Verification</h6>
+                    <div class="row g-2 text-center">
+                        <div class="col-3">
+                            <div class="rounded-circle bg-light border p-2 mb-1 mx-auto" style="width: 40px; height: 40px;">💳</div>
+                            <div style="font-size: 10px; color: #666;">User Payment</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="rounded-circle bg-light border p-2 mb-1 mx-auto" style="width: 40px; height: 40px;">🔀</div>
+                            <div style="font-size: 10px; color: #666;">Processing</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="rounded-circle bg-light border p-2 mb-1 mx-auto" style="width: 40px; height: 40px;">🛡️</div>
+                            <div style="font-size: 10px; color: #666;">Verification</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="rounded-circle bg-light border p-2 mb-1 mx-auto" style="width: 40px; height: 40px;">🏦</div>
+                            <div style="font-size: 10px; color: #666;">Settlement</div>
+                        </div>
+                    </div>
+                    <p class="x-small text-muted mt-3 mb-0" style="font-size: 0.7rem;">
+                        <strong>Flow Logic:</strong> Once the transaction is authorized by the Payment Gateway, our verification nodes confirm the KYC status before triggering an automated settlement to your registered bank account via NEFT/IMPS simulation.
+                    </p>
+                </div>
+                
+                <div class="mt-4 text-center">
+                    <p class="x-small text-muted mb-0">
+                        <i class="text-success">🔒</i> PCI-DSS Certified & Encrypted Transaction
+                    </p>
+                    <p class="x-small text-muted">
+                        Settlements processed via registered bank account.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

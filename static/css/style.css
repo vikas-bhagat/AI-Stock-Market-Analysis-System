@@ -1,0 +1,235 @@
+:root {
+    --primary: #3b82f6;
+    --secondary: #2563eb;
+    --bg-dark: #0f172a;
+    --card-bg: #1e293b;
+    --border-color: rgba(255, 255, 255, 0.1);
+}
+
+body {
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -0.01em;
+    background-color: var(--bg-dark) !important;
+}
+
+.text-primary {
+    color: var(--primary) !important;
+}
+
+.text-purple {
+    color: var(--secondary) !important;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    border-color: var(--primary);
+}
+
+.btn-primary:hover {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+}
+
+.btn-outline-primary {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.bg-gradient-dark {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+}
+
+.card {
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.hover-lift:hover {
+    transform: translateY(-5px);
+    border-color: var(--primary) !important;
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.navbar-brand {
+    font-size: 1.4rem;
+    letter-spacing: 0.1rem;
+}
+
+.form-control {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.form-control::placeholder {
+    color: rgba(148, 163, 184, 0.8) !important;
+    opacity: 1 !important;
+    -webkit-text-fill-color: rgba(148, 163, 184, 0.8) !important;
+}
+
+.form-control:focus {
+    background-color: #1e293b !important;
+    border-color: var(--primary) !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    box-shadow: none;
+}
+
+/* Fix WebKit autofill background */
+.form-control:-webkit-autofill,
+.form-control:-webkit-autofill:hover,
+.form-control:-webkit-autofill:focus {
+    -webkit-text-fill-color: #ffffff !important;
+    -webkit-box-shadow: 0 0 0px 1000px #1e293b inset !important;
+    box-shadow: 0 0 0px 1000px #1e293b inset !important;
+}
+
+.badge {
+    font-weight: 500;
+    padding: 0.5em 1em;
+}
+
+.x-small {
+    font-size: 0.75rem;
+}
+
+.italic {
+    font-style: italic;
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+}
+
+.dot {
+    height: 10px;
+    width: 10px;
+    background-color: currentColor;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+/* Pricing Visibility Fix (Phase 15) */
+.pricing-price {
+    color: white !important;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
+    z-index: 5;
+    position: relative;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: #f8fafc;
+    /* Slate 50 for high contrast on dark theme */
+}
+
+.card h1,
+.card h2,
+.card h3,
+.card h4,
+.card h5,
+.card h6 {
+    color: #f8fafc;
+}
+
+.bg-secondary-subtle {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+    border-color: rgba(71, 85, 105, 0.3) !important;
+}
+
+/* Auth Background Setup */
+.auth-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -10;
+    background: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
+        radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.15), transparent 25%),
+        linear-gradient(to bottom, #050b14, #0a1128);
+    overflow: hidden;
+}
+
+/* Star twinkling effect */
+.auth-stars::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image:
+        radial-gradient(1px 1px at 15px 20px, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 150px 200px, #ffffff, transparent),
+        radial-gradient(2px 2px at 300px 75px, #ffffff, transparent),
+        radial-gradient(1px 1px at 450px 300px, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 60px 400px, #ffffff, transparent),
+        radial-gradient(2px 2px at 650px 100px, #ffffff, transparent),
+        radial-gradient(1px 1px at 800px 350px, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 950px 50px, #ffffff, transparent),
+        radial-gradient(2px 2px at 1100px 250px, #ffffff, transparent),
+        radial-gradient(1px 1px at 1300px 150px, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 1450px 450px, #ffffff, transparent),
+        radial-gradient(2px 2px at 1600px 100px, #ffffff, transparent),
+        /* Layer 2 - more spread out */
+        radial-gradient(1.5px 1.5px at 25px 220px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 180px 420px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 350px 275px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 550px 100px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 700px 500px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 900px 150px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 1050px 400px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(2px 2px at 1200px 50px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1px 1px at 1400px 350px, rgba(255, 255, 255, 0.8), transparent),
+        radial-gradient(1.5px 1.5px at 1550px 200px, rgba(255, 255, 255, 0.8), transparent);
+    background-size: 1600px 600px;
+    animation: twinkle 5s ease-in-out infinite alternate;
+    opacity: 0.8;
+}
+
+@keyframes twinkle {
+    0% {
+        opacity: 0.5;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}

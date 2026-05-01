@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-lg-6">
+        <div class="card bg-dark border-secondary rounded-4 shadow-lg overflow-hidden">
+            <div class="card-header bg-primary-subtle border-secondary py-3 px-4">
+                <h5 class="mb-0 fw-bold text-primary">Institutional KYC Verification</h5>
+                <small class="text-secondary">Mandatory for automated bank settlements and Premium features.</small>
+            </div>
+            <div class="card-body p-4">
+                <form action="/kyc" method="POST">
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <label class="form-label text-secondary small fw-bold">Full Name (As per PAN)</label>
+                            <input type="text" name="full_name" class="form-control bg-dark border-secondary text-light" placeholder="Institutional Identity" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">Bank Account Number</label>
+                            <input type="text" name="bank_acc" class="form-control bg-dark border-secondary text-light" placeholder="0000 0000 0000" value="{{ kyc.bank_acc if kyc else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">IFSC Code</label>
+                            <input type="text" name="ifsc" class="form-control bg-dark border-secondary text-light" placeholder="SBIN0000XXX" value="{{ kyc.ifsc if kyc else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">PAN Number</label>
+                            <input type="text" name="pan" class="form-control bg-dark border-secondary text-light" placeholder="ABCDE1234F" value="{{ kyc.pan if kyc else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">Aadhaar / ID Proof</label>
+                            <input type="text" name="aadhaar" class="form-control bg-dark border-secondary text-light" placeholder="1234 5678 9012" value="{{ kyc.aadhaar if kyc else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">Email Address</label>
+                            <input type="email" name="email" class="form-control bg-dark border-secondary text-light" placeholder="user@example.com" value="{{ kyc.email if kyc else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">Phone Number</label>
+                            <input type="tel" name="phone" class="form-control bg-dark border-secondary text-light" placeholder="+91 00000 00000" value="{{ kyc.phone if kyc else '' }}" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label text-secondary small fw-bold">Business Context (Optional)</label>
+                            <textarea name="business_info" class="form-control bg-dark border-secondary text-light" rows="2" placeholder="Briefly describe your investment objectives">{{ kyc.business_info if kyc else '' }}</textarea>
+                        </div>
+                        <div class="col-12 mt-4 text-center">
+                            <p class="x-small text-muted mb-4">
+                                <i class="text-warning">(!)</i> By submitting, you authorize WealthInsight to initiate a simulated Rs1 verification transfer to your registered bank account.
+                            </p>
+                            <button type="submit" class="btn btn-primary rounded-pill px-5 py-2 fw-bold shadow-lg">Submit for Verification</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,799 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    body {
+        margin: 0;
+        background: #0f172a;
+    }
+
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: 
+            radial-gradient(circle at center, transparent 0%, rgba(15, 23, 42, 0.5) 100%),
+            linear-gradient(rgba(15, 23, 42, 0.7), rgba(15, 23, 42, 0.7)),
+            url('/static/images/virtual%20trading.jpeg') no-repeat center center fixed;
+        background-size: cover;
+        filter: contrast(1.1) brightness(0.9) saturate(1.1);
+        z-index: -1;
+    }
+
+    /* Animated Texture Layer to hide pixelation */
+    body::after {
+        content: "";
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: url('https://upload.wikimedia.org/wikipedia/commons/7/76/1k_filmgrain.png');
+        opacity: 0.03;
+        z-index: -1;
+        pointer-events: none;
+        animation: grain 8s steps(10) infinite;
+    }
+
+    @keyframes grain {
+        0%, 100% { transform: translate(0, 0); }
+        10% { transform: translate(-5%, -10%); }
+        30% { transform: translate(3%, -5%); }
+        50% { transform: translate(10%, 5%); }
+        70% { transform: translate(-10%, 10%); }
+        90% { transform: translate(5%, 5%); }
+    }
+
+    .sim-card {
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .stock-row {
+        transition: background-color 0.2s;
+        cursor: pointer;
+    }
+
+    .stock-row:hover {
+        background-color: #1e293b;
+    }
+
+    .glass-panel {
+        background: rgba(30, 41, 59, 0.7);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Loading Screen Styles */
+    #sim-loader {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #0f172a;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.5s ease-out;
+    }
+
+    .spinner {
+        width: 50px;
+        height: 50px;
+        border: 5px solid rgba(99, 102, 241, 0.2);
+        border-top-color: #6366f1;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+    }
+
+    @keyframes spin {
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    #simSearchInput::placeholder {
+        color: rgba(255, 255, 255, 0.6) !important;
+    }
+
+    #simSearchInput {
+        color: white !important;
+    }
+</style>
+<div id="sim-loader">
+    <div class="spinner"></div>
+    <h4 class="fw-bold text-white">Loading Market Data...</h4>
+    <p class="text-white">Preparing Trading Dashboard...</p>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12 text-center">
+        <h2 class="fw-bold text-warning mb-2"><i class="dot bg-warning me-2"></i>Virtual Trading Simulator</h2>
+        <p class="text-white mb-0">Experience real-world institutional mechanics with virtual liquidity.</p>
+    </div>
+</div>
+
+<!-- Global Success Toast setup -->
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
+    <div id="simToast" class="toast align-items-center text-white bg-success border-0 rounded-4" role="alert"
+        aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body fw-bold" id="simToastBody">Action Successful.</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Sidebar Navigation for 12 Tabs -->
+    <div class="col-lg-3">
+        <div class="nav flex-column nav-pills custom-pills sim-card p-3 mb-4 sticky-top" style="top: 80px;"
+            id="simulator-tabs" role="tablist" aria-orientation="vertical">
+            <button class="nav-link active text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill"
+                data-bs-target="#market" type="button" role="tab">Market Dashboard</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill" data-bs-target="#trade"
+                type="button" role="tab">Trade Execution</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" id="holdings-tab-btn" data-bs-toggle="pill"
+                data-bs-target="#holdings" type="button" role="tab">Holdings (Delivery)</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" id="positions-tab-btn" data-bs-toggle="pill"
+                data-bs-target="#positions" type="button" role="tab">Positions (Intraday)</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill" data-bs-target="#orders"
+                type="button" role="tab">Order History</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold text-success" data-bs-toggle="pill"
+                data-bs-target="#wallet" type="button" role="tab">Virtual Wallet</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill" data-bs-target="#portfolio"
+                type="button" role="tab">Portfolio Summary</button>
+            <hr class="border-secondary my-2">
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill"
+                data-bs-target="#leaderboard" type="button" role="tab">Leaderboard</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold text-info" data-bs-toggle="pill"
+                data-bs-target="#challenge" type="button" role="tab">Trading Challenge</button>
+            <hr class="border-secondary my-2">
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill" data-bs-target="#profile"
+                type="button" role="tab">Profile</button>
+            <button class="nav-link text-start rounded-3 mb-2 fw-bold" data-bs-toggle="pill" data-bs-target="#settings"
+                type="button" role="tab">Settings</button>
+            <button class="nav-link text-start rounded-3 mb-0 fw-bold" data-bs-toggle="pill"
+                data-bs-target="#notifications" type="button" role="tab">Notifications</button>
+        </div>
+    </div>
+
+    <!-- Tab Content Area -->
+    <div class="col-lg-9">
+        <div class="tab-content" id="simulator-content">
+
+            <!-- 1. MARKET TAB -->
+            <div class="tab-pane fade show active" id="market" role="tabpanel">
+                <!-- Search Bar Section -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="input-group input-group-lg shadow-sm">
+                            <span class="input-group-text bg-transparent text-white"
+                                style="border: 1px solid rgba(59, 130, 246, 0.5); border-right: none; backdrop-filter: blur(10px);">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" id="simSearchInput" class="form-control bg-transparent text-white"
+                                style="border: 1px solid rgba(59, 130, 246, 0.5); border-left: none; border-right: none; backdrop-filter: blur(10px);"
+                                placeholder="Search any stock (e.g. RELIANCE, TSLA, AAPL)..."
+                                onkeyup="if(event.key==='Enter') searchStock()">
+                            <button class="btn btn-primary px-4 fw-bold" type="button" onclick="searchStock()"
+                                style="border: 1px solid rgba(59, 130, 246, 0.5);">Search</button>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="fw-bold mb-4 text-white">Market Heatmap</h5>
+                <div class="row g-3 mb-4 text-center">
+                    <div class="col-3">
+                        <div id="filter-ALL" class="glass-panel p-2 rounded-3 border-primary"
+                            style="cursor: pointer; transition: all 0.2s;" onclick="setMarketFilter('ALL')"><span
+                                class="small fw-bold text-white">All Stocks</span></div>
+                    </div>
+                    <div class="col-3">
+                        <div id="filter-GAINERS" class="glass-panel p-2 rounded-3 text-opacity-50"
+                            style="cursor: pointer; transition: all 0.2s;" onclick="setMarketFilter('GAINERS')"><span
+                                class="small fw-bold text-success">Top Gainers</span></div>
+                    </div>
+                    <div class="col-3">
+                        <div id="filter-LOSERS" class="glass-panel p-2 rounded-3 text-opacity-50"
+                            style="cursor: pointer; transition: all 0.2s;" onclick="setMarketFilter('LOSERS')"><span
+                                class="small fw-bold text-danger">Top Losers</span></div>
+                    </div>
+                    <div class="col-3">
+                        <div id="filter-MOVERS" class="glass-panel p-2 rounded-3 text-opacity-50"
+                            style="cursor: pointer; transition: all 0.2s;" onclick="setMarketFilter('MOVERS')"><span
+                                class="small fw-bold text-info">Active Movers</span></div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-3 text-white">Live Institutional Indices (Mock)</h6>
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead class="text-white small text-uppercase">
+                            <tr>
+                                <th>Symbol</th>
+                                <th>LTP</th>
+                                <th>Change</th>
+                                <th>Insight</th>
+                                <th>Chart</th>
+                            </tr>
+                        </thead>
+                        <tbody id="market-tbody">
+                            {% for sym in demo_stocks %}
+                            <tr class="stock-row" onclick="openChart('{{ sym }}')">
+                                <td class="fw-bold text-white">{{ sym }}</td>
+                                <td id="price-{{ sym }}" class="fw-bold text-white">Rs {{ initial_prices[sym] }}</td>
+                                <td id="change-{{ sym }}" class="fw-bold">0.00 (0.00%)</td>
+                                <td id="insight-{{ sym }}"><span class="badge bg-warning">Hold</span></td>
+                                <td><button
+                                        class="btn btn-sm btn-outline-light rounded-pill py-0 px-3 x-small">View</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Interactive Chart Box -->
+            <div class="sim-card p-4 mb-4 d-none" id="chart-container">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0 text-primary" id="chart-title">Stock Analysis</h5>
+                    <div class="btn-group btn-group-sm">
+                        <button id="tf-1D" class="btn btn-outline-light active"
+                            onclick="setChartTimeframe('1D')">1D</button>
+                        <button id="tf-1W" class="btn btn-outline-light"
+                            onclick="setChartTimeframe('1W')">1W</button>
+                        <button id="tf-1M" class="btn btn-outline-light"
+                            onclick="setChartTimeframe('1M')">1M</button>
+                        <button id="tf-1Y" class="btn btn-outline-light"
+                            onclick="setChartTimeframe('1Y')">1Y</button>
+                        <button id="tf-5Y" class="btn btn-outline-light"
+                            onclick="setChartTimeframe('5Y')">5Y</button>
+                        <button id="tf-ALL" class="btn btn-outline-light"
+                            onclick="setChartTimeframe('ALL')">ALL</button>
+                    </div>
+                </div>
+                <canvas id="liveChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <!-- 2. TRADE TAB -->
+        <div class="tab-pane fade" id="trade" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Trade Execution Engine</h5>
+                <form id="tradeForm">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-white">Asset Symbol</label>
+                            <select class="form-select bg-dark border-secondary text-white" id="tradeSymbol" required>
+                                <option value="" disabled selected>Select active ticker...</option>
+                                {% for sym in demo_stocks %}
+                                <option value="{{ sym }}">{{ sym }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-white">Order Strategy</label>
+                            <select class="form-select bg-dark border-secondary text-white" id="orderType" required>
+                                <option value="DELIVERY">Delivery (Hold)</option>
+                                <option value="INTRADAY">Intraday (Day Traded)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-white">Quantity</label>
+                            <input type="number" id="tradeQty" class="form-control bg-dark border-secondary text-white"
+                                required min="1" value="10">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-white">Live Evaluation</label>
+                            <input type="text" id="tradeVal"
+                                class="form-control bg-black border-secondary text-white" readonly
+                                placeholder="Select symbol">
+                        </div>
+                        <div class="col-12 mt-4">
+                            <div class="d-flex gap-3">
+                                <button type="button" onclick="executeTrade('BUY')"
+                                    class="btn btn-success flex-grow-1 rounded-pill fw-bold shadow-lg">BUY</button>
+                                <button type="button" onclick="executeTrade('SELL')"
+                                    class="btn btn-danger flex-grow-1 rounded-pill fw-bold shadow-lg">SELL</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. HOLDINGS TAB -->
+        <div class="tab-pane fade" id="holdings" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Delivery Holdings</h5>
+                <div id="holdings-content">Loading...</div>
+            </div>
+        </div>
+
+        <!-- 4. POSITIONS TAB -->
+        <div class="tab-pane fade" id="positions" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Intraday Positions</h5>
+                <div id="positions-content">Loading...</div>
+            </div>
+        </div>
+
+        <!-- 5. ORDERS TAB -->
+        <div class="tab-pane fade" id="orders" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Order History</h5>
+                <div id="orders-content">Loading...</div>
+            </div>
+        </div>
+
+        <!-- 6. WALLET TAB -->
+        <div class="tab-pane fade" id="wallet" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Virtual Liquidity Wallet</h5>
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="bg-black p-4 rounded-4 border-start border-success border-4 h-100 shadow-sm">
+                            <small class="text-white fw-bold text-uppercase">Available Margin</small>
+                            <h2 class="fw-bold text-success mb-0" id="walletBal">Rs {{ wallet.balance }}</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="bg-black p-4 rounded-4 border-start border-secondary border-4 h-100 shadow-sm">
+                            <small class="text-white fw-bold text-uppercase">Active Margin</small>
+                            <h2 class="fw-bold text-white mb-0">Rs 0.00</h2>
+                            <small class="text-white">Simulated locked funds</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-3">
+                    <button onclick="manageWallet('ADD', 10000)"
+                        class="btn btn-outline-success px-4 rounded-pill fw-bold text-white">+ Add ₹10,000</button>
+                    <button onclick="manageWallet('WITHDRAW', 5000)"
+                        class="btn btn-outline-light px-4 rounded-pill fw-bold">- Withdraw</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. PORTFOLIO SUMMARY -->
+        <div class="tab-pane fade" id="portfolio" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Performance Summary</h5>
+                <div id="summary-content">Loading matrix...</div>
+            </div>
+        </div>
+
+        <!-- 8. LEADERBOARD TAB -->
+        <div class="tab-pane fade" id="leaderboard" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Global Traders Leaderboard (Simulation)</h5>
+                <table class="table table-dark">
+                    <thead class="text-white">
+                        <tr>
+                            <th>Rank</th>
+                            <th>Trader ID</th>
+                            <th>P&L</th>
+                            <th>Win Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold">1</span></td>
+                            <td class="fw-bold text-white">Rahul_Macro</td>
+                            <td class="text-success fw-bold">+ ₹45,230</td>
+                            <td class="text-white">82%</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-secondary px-3 py-2 rounded-pill fw-bold">2</span></td>
+                            <td class="fw-bold text-white">Vikas_Quant</td>
+                            <td class="text-success fw-bold">+ ₹38,100</td>
+                            <td class="text-white">78%</td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-secondary opacity-50 px-3 py-2 rounded-pill fw-bold">3</span></td>
+                            <td class="fw-bold text-white">Aman_HFT</td>
+                            <td class="text-success fw-bold">+ ₹29,840</td>
+                            <td class="text-white">71%</td>
+                        </tr>
+                        <tr>
+                            <td class="text-white">4</td>
+                            <td class="text-white">{{ current_user.username }}</td>
+                            <td class="text-white">Analyzing...</td>
+                            <td class="text-white">--</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 9. TRADING CHALLENGE TAB -->
+        <div class="tab-pane fade" id="challenge" role="tabpanel">
+            <div class="sim-card p-4 text-center py-5">
+                <div class="display-1 text-info mb-3">🏆</div>
+                <h3 class="fw-bold text-white">Weekly Intra-Algo Challenge</h3>
+                <p class="text-white">Start Balance: ₹50,000 | Duration: 7 Days</p>
+                <button class="btn btn-info px-5 py-2 rounded-pill fw-bold text-dark mt-3">Join Competition</button>
+            </div>
+        </div>
+
+        <!-- 10. PROFILE TAB -->
+        <div class="tab-pane fade" id="profile" role="tabpanel">
+            <div class="sim-card p-4">
+                <div class="d-flex align-items-center mb-4 pb-4 border-bottom border-secondary">
+                    <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center fw-bold display-6 me-4 shadow text-white"
+                        style="width: 80px; height: 80px;">{{ current_user.username[0]|upper }}</div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-white">Trader: {{ current_user.username }}</h4>
+                        <span class="badge bg-secondary mt-2">Simulated Sandbox Environment</span>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6"><button class="btn btn-outline-light w-100 rounded-pill py-2">Simulation
+                            Reports</button></div>
+                    <div class="col-md-6"><button class="btn btn-outline-light w-100 rounded-pill py-2">Customer
+                            Support</button></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11. SETTINGS TAB -->
+        <div class="tab-pane fade" id="settings" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Terminal Settings</h5>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" checked disabled>
+                    <label class="form-check-label text-white">Institutional Dark Mode (Locked)</label>
+                </div>
+                <div class="form-check form-switch mb-4 pb-4 border-bottom border-secondary">
+                    <input class="form-check-input" type="checkbox" checked>
+                    <label class="form-check-label text-white">Execution Notifications</label>
+                </div>
+                <h6 class="text-danger fw-bold mb-3">Security</h6>
+                <button class="btn btn-outline-danger w-100 rounded-pill mb-2">Reset Virtual Account</button>
+            </div>
+        </div>
+
+        <!-- 12. NOTIFICATIONS TAB -->
+        <div class="tab-pane fade" id="notifications" role="tabpanel">
+            <div class="sim-card p-4">
+                <h5 class="fw-bold mb-4 text-white">Event Log</h5>
+                <div id="notif-content">
+                    <div
+                        class="alert bg-black text-white border border-success border-dashed py-2 px-3 small rounded-3 mb-2">
+                        <strong class="text-success">System Initiation:</strong> Simulation node active. Wallet credited with starting
+                        balance.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let currentPrices = {};
+    let liveChart = null;
+    let activeChartSymbol = 'RELIANCE';
+    let chartDataHistory = {};
+    let stockMetrics = {};
+    let currentMarketFilter = 'ALL';
+    let currentChartTimeframe = '1D';
+
+    function showToast(msg, isErr = false) {
+        document.getElementById('simToastBody').innerText = msg;
+        document.getElementById('simToast').className = `toast align-items-center text-white bg-${isErr ? 'danger' : 'success'} border-0 rounded-4 show`;
+        setTimeout(() => { document.getElementById('simToast').classList.remove('show'); }, 3000);
+    }
+
+    function setMarketFilter(filterType) {
+        currentMarketFilter = filterType;
+        ['ALL', 'GAINERS', 'LOSERS', 'MOVERS'].forEach(f => {
+            let el = document.getElementById('filter-' + f);
+            if (f === filterType) {
+                el.classList.add('border-primary');
+                el.classList.remove('text-opacity-50');
+            } else {
+                el.classList.remove('border-primary');
+                el.classList.add('text-opacity-50');
+            }
+        });
+        renderMarketTable();
+    }
+
+    function renderMarketTable() {
+        let tbody = document.getElementById('market-tbody');
+        let rows = Array.from(tbody.querySelectorAll('tr.stock-row'));
+
+        rows.sort((a, b) => {
+            let symA = a.querySelector('td.fw-bold').innerText;
+            let symB = b.querySelector('td.fw-bold').innerText;
+            let pA = stockMetrics[symA] ? stockMetrics[symA] : 0;
+            let pB = stockMetrics[symB] ? stockMetrics[symB] : 0;
+
+            if (currentMarketFilter === 'GAINERS') return pB - pA;
+            if (currentMarketFilter === 'LOSERS') return pA - pB;
+            if (currentMarketFilter === 'MOVERS') return Math.abs(pB) - Math.abs(pA);
+            return symA.localeCompare(symB);
+        });
+
+        rows.forEach(row => {
+            let sym = row.querySelector('td.fw-bold').innerText;
+            let pct = stockMetrics[sym] !== undefined ? stockMetrics[sym] : 0;
+            let show = true;
+
+            if (currentMarketFilter === 'GAINERS' && pct <= 0) show = false;
+            if (currentMarketFilter === 'LOSERS' && pct >= 0) show = false;
+            if (currentMarketFilter === 'MOVERS' && Math.abs(pct) < 0.5) show = false;
+
+            row.style.display = show ? '' : 'none';
+            tbody.appendChild(row);
+        });
+    }
+
+    function searchStock() {
+        const query = document.getElementById('simSearchInput').value.trim();
+        if (!query) return showToast('Please enter a stock symbol', true);
+
+        showToast('Searching live market...', false);
+
+        fetch('/api/sim/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: query })
+        })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    showToast(`${d.symbol} added to tracking.`, false);
+                    // If already in table, just open chart, else add row
+                    if (!document.getElementById(`price-${d.symbol}`)) {
+                        let tbody = document.getElementById('market-tbody');
+                        let newRow = document.createElement('tr');
+                        newRow.className = 'stock-row';
+                        newRow.onclick = function () { openChart(d.symbol); };
+                        newRow.innerHTML = `
+                    <td class="fw-bold text-white">${d.symbol}</td>
+                    <td id="price-${d.symbol}" class="fw-bold text-white">Rs ${d.data.price}</td>
+                    <td id="change-${d.symbol}" class="fw-bold text-${d.data.change >= 0 ? 'success' : 'danger'}">
+                        ${d.data.change > 0 ? '+' : ''}${d.data.change} (${d.data.change_pct}%)
+                    </td>
+                    <td id="insight-${d.symbol}"><span class="badge bg-warning">Hold</span></td>
+                    <td><button class="btn btn-sm btn-outline-light rounded-pill py-0 px-3 x-small">View</button></td>
+                `;
+                        tbody.appendChild(newRow);
+
+                        // Add to trade select
+                        let select = document.getElementById('tradeSymbol');
+                        let opt = document.createElement('option');
+                        opt.value = d.symbol;
+                        opt.innerText = d.symbol;
+                        select.appendChild(opt);
+                    }
+                    openChart(d.symbol);
+                    renderMarketTable();
+                    document.getElementById('simSearchInput').value = '';
+                } else {
+                    showToast(d.message, true);
+                }
+            });
+    }
+
+    function setChartTimeframe(tf) {
+        currentChartTimeframe = tf;
+        ['1D', '1W', '1M', '1Y', '5Y', 'ALL'].forEach(t => {
+            let btn = document.getElementById('tf-' + t);
+            if (btn) {
+                if (t === tf) btn.classList.add('active');
+                else btn.classList.remove('active');
+            }
+        });
+        if (activeChartSymbol) {
+            openChart(activeChartSymbol);
+        }
+    }
+
+    function fetchPrices() {
+        return fetch('/api/sim/prices')
+            .then(r => r.json())
+            .then(data => {
+                for (let sym in data) {
+                    let row = data[sym];
+                    currentPrices[sym] = row.price;
+                    stockMetrics[sym] = row.change_pct; // save for sorting
+
+                    let priceEl = document.getElementById(`price-${sym}`);
+                    if (priceEl) {
+                        priceEl.innerText = `Rs ${row.price.toFixed(2)}`;
+                        let changeTxt = `${row.change > 0 ? '+' : ''}${row.change} (${row.change_pct}%)`;
+                        let changeEl = document.getElementById(`change-${sym}`);
+                        changeEl.innerText = changeTxt;
+                        changeEl.className = `fw-bold text-${row.change >= 0 ? 'success' : 'danger'}`;
+
+                        let insightEl = document.getElementById(`insight-${sym}`);
+                        insightEl.innerHTML = `<span class="badge bg-${row.insight_color}">${row.insight}</span>`;
+                    }
+                }
+
+                renderMarketTable(); // re-sort dynamically
+
+                // Update Chart if open and it's 1D (for live updates)
+                if (liveChart && currentChartTimeframe === '1D') {
+                    // We'll re-fetch the small 1d chunk to be fresh
+                    openChart(activeChartSymbol, true);
+                }
+
+                // Update trade val if selected
+                let tradeSym = document.getElementById('tradeSymbol').value;
+                if (tradeSym && currentPrices[tradeSym]) {
+                    let qty = parseInt(document.getElementById('tradeQty').value) || 0;
+                    document.getElementById('tradeVal').value = "Est: Rs " + (currentPrices[tradeSym] * qty).toFixed(2);
+                }
+
+                // Ensure portfolios update dynamically when live prices change
+                refreshData();
+            });
+    }
+
+    function refreshData() {
+        // Holdings
+        fetch('/api/sim/holdings').then(r => r.json()).then(d => {
+            let html = '<table class="table table-dark small"><thead><tr class="text-white"><th>Symbol</th><th>Qty</th><th>Avg</th><th>LTP</th><th>P&L</th></tr></thead><tbody>';
+            d.holdings.forEach(h => {
+                html += `<tr><td class="text-white">${h.symbol}</td><td class="text-white">${h.quantity}</td><td class="text-white">${h.average_price.toFixed(2)}</td><td class="text-white">${h.current_price.toFixed(2)}</td><td class="text-${h.pnl >= 0 ? 'success' : 'danger'}">${h.pnl.toFixed(2)} (${h.pnl_pct.toFixed(2)}%)</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('holdings-content').innerHTML = html;
+
+            let shtml = `
+        <div class="row text-center mb-3">
+            <div class="col-4"><small class="text-white">Inv</small><br><strong class="fs-5 text-white">Rs ${d.summary.total_investment}</strong></div>
+            <div class="col-4"><small class="text-white">Value</small><br><strong class="fs-5 text-white">Rs ${d.summary.current_value}</strong></div>
+            <div class="col-4"><small class="text-white">Net P&L</small><br><strong class="fs-5 text-${d.summary.total_pnl >= 0 ? 'success' : 'danger'}">Rs ${d.summary.total_pnl}</strong></div>
+        </div>
+        `;
+            document.getElementById('summary-content').innerHTML = shtml;
+        });
+
+        // Positions
+        fetch('/api/sim/positions').then(r => r.json()).then(d => {
+            let html = '<table class="table table-dark small"><thead><tr class="text-white"><th>Symbol</th><th>Qty</th><th>Entry</th><th>LTP</th><th>P&L</th></tr></thead><tbody>';
+            d.positions.forEach(h => {
+                html += `<tr><td class="text-white">${h.symbol}</td><td class="text-white">${h.quantity}</td><td class="text-white">${h.entry_price.toFixed(2)}</td><td class="text-white">${h.current_price.toFixed(2)}</td><td class="text-${h.pnl >= 0 ? 'success' : 'danger'}">${h.pnl.toFixed(2)}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('positions-content').innerHTML = html;
+        });
+
+        // Orders
+        fetch('/api/sim/orders_history').then(r => r.json()).then(d => {
+            let html = '<table class="table table-dark small"><thead><tr class="text-white"><th>Time</th><th>Symbol</th><th>Details</th><th>Status</th></tr></thead><tbody>';
+            d.orders.forEach(o => {
+                html += `<tr><td class="text-white small">${o.timestamp.split(' ')[1]}</td><td class="fw-bold text-white">${o.symbol}</td><td class="text-white">${o.type} ${o.quantity} @ ${o.price.toFixed(2)} [${o.order_type}]</td><td><span class="badge bg-secondary text-white">${o.status}</span></td></tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('orders-content').innerHTML = html;
+        });
+    }
+
+    function openChart(sym, isSilent = false) {
+        activeChartSymbol = sym;
+        document.getElementById('chart-container').classList.remove('d-none');
+        document.getElementById('chart-title').innerText = `${sym} Live Technical Analysis`;
+
+        fetch(`/api/sim/chart/${sym}?tf=${currentChartTimeframe}`)
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) return console.log(d.message);
+
+                const dataPts = d.prices;
+
+                if (liveChart) {
+                    if (isSilent) {
+                        // Live price tick update without destroying
+                        liveChart.data.datasets[0].data = dataPts;
+                        liveChart.data.labels = Array(dataPts.length).fill('');
+                        liveChart.update('none');
+                        return;
+                    } else {
+                        // User explicitly requested to destroy and recreate the chart when rendering new dimensions/data
+                        liveChart.destroy();
+                    }
+                }
+
+                const ctx = document.getElementById('liveChart').getContext('2d');
+                liveChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: Array(dataPts.length).fill(''),
+                        datasets: [{
+                            label: 'Live Price',
+                            data: dataPts,
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.1,
+                            pointRadius: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        animation: { duration: isSilent ? 0 : 400 },
+                        scales: {
+                            x: { display: false },
+                            y: {
+                                display: true,
+                                grid: { color: '#334155' },
+                                ticks: { color: '#ffffff' }
+                            }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            });
+    }
+
+    function executeTrade(action) {
+        const sym = document.getElementById('tradeSymbol').value;
+        const type = document.getElementById('orderType').value;
+        const qty = document.getElementById('tradeQty').value;
+
+        if (!sym || !qty) return showToast('Please select symbol and quantity.', true);
+
+        fetch('/api/sim/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ symbol: sym, action: action, order_type: type, quantity: qty })
+        }).then(r => r.json()).then(d => {
+            showToast(d.message, !d.success);
+            if (d.success) refreshData();
+        });
+    }
+
+    function manageWallet(action, amount) {
+        fetch('/api/sim/wallet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: action, amount: amount })
+        }).then(r => r.json()).then(d => {
+            showToast(d.message, !d.success);
+            if (d.success) {
+                let current = parseFloat(document.getElementById('walletBal').innerText.replace('Rs ', ''));
+                let nm = action === 'ADD' ? current + amount : current - amount;
+                document.getElementById('walletBal').innerText = `Rs ${nm.toFixed(2)}`;
+            }
+        });
+    }
+
+    // Initial Hooks
+    document.getElementById('tradeSymbol').addEventListener('change', fetchPrices);
+    document.getElementById('tradeQty').addEventListener('input', fetchPrices);
+    document.getElementById('holdings-tab-btn').addEventListener('click', refreshData);
+    document.getElementById('positions-tab-btn').addEventListener('click', refreshData);
+
+    setInterval(fetchPrices, 10000); // 10s Live Update
+
+    // Initial load cascade
+    fetchPrices().then(() => {
+        // Market data and portfolio resolved, hide loading screen
+        const loader = document.getElementById('sim-loader');
+        if (loader) {
+            loader.style.opacity = '0';
+            setTimeout(() => loader.style.display = 'none', 500);
+        }
+    });
+
+</script>
+{% endblock %}

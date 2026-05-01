@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card bg-dark border-secondary p-5 rounded-4 shadow-lg">
+                <h1 class="text-primary fw-bold mb-4">Terms of Use</h1>
+                <p class="text-secondary small">Last Updated: April 14, 2026</p>
+                <hr class="border-secondary my-4">
+
+                <div class="legal-content text-light" style="line-height: 1.8;">
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">1. Acceptance of Terms</h4>
+                        <p>By accessing or using the WealthInsight platform ("Platform"), you agree to be bound by these Terms of Use. If you do not agree to these terms, please do not use the Platform. These terms apply to all visitors, users, and others who access or use the Platform.</p>
+                    </section>
+
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">2. Description of Service</h4>
+                        <p>WealthInsight provides AI-driven financial analysis, stock market simulations, and intelligence reports. Our services are for informational and educational purposes only. We do not provide real-world financial advice, and our simulation does not involve real money.</p>
+                    </section>
+
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">3. User Accounts</h4>
+                        <p>When you create an account with us, you must provide information that is accurate, complete, and current at all times. Failure to do so constitutes a breach of the Terms, which may result in immediate termination of your account on our Platform.</p>
+                        <ul class="text-secondary">
+                            <li>You are responsible for safeguarding your password.</li>
+                            <li>You agree not to disclose your password to any third party.</li>
+                            <li>You must notify us immediately upon becoming aware of any breach of security or unauthorized use of your account.</li>
+                        </ul>
+                    </section>
+
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">4. Intellectual Property</h4>
+                        <p>The Platform and its original content, features, and functionality are and will remain the exclusive property of WealthInsight and its licensors. Our branding, logos, and proprietary AI models are protected by copyright, trademark, and other laws.</p>
+                    </section>
+
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">5. Termination</h4>
+                        <p>We may terminate or suspend access to our Platform immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms.</p>
+                    </section>
+
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">6. Governing Law</h4>
+                        <p>These Terms shall be governed and construed in accordance with the laws of India, without regard to its conflict of law provisions.</p>
+                    </section>
+
+                    <section class="mb-5">
+                        <h4 class="text-info fw-bold mb-3">7. Contact Us</h4>
+                        <p>If you have any questions about these Terms, please contact us at support@wealthinsight.ai.</p>
+                    </section>
+                </div>
+
+                <div class="mt-4 text-center">
+                    <a href="{{ url_for('register') }}" class="btn btn-outline-primary rounded-pill px-4">Back to Registration</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
